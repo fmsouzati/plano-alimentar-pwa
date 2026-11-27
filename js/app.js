@@ -689,6 +689,41 @@ function openFoodToday() {
 }
 window.openFoodToday = openFoodToday;
 
+function openTodayTraining() {
+    const dia = new Date().getDay();
+
+    // Segunda, quarta e sexta abrem diretamente a ficha Full Body do dia.
+    if (dia === 1) {
+        openScreen('training', 'fullbody');
+        requestAnimationFrame(() => switchFullBodyTab('a'));
+        return;
+    }
+
+    if (dia === 3) {
+        openScreen('training', 'fullbody');
+        requestAnimationFrame(() => switchFullBodyTab('b'));
+        return;
+    }
+
+    if (dia === 5) {
+        openScreen('training', 'fullbody');
+        requestAnimationFrame(() => switchFullBodyTab('c'));
+        return;
+    }
+
+    // Terça, quinta e sábado abrem a corrida já na semana atual.
+    if (dia === 2 || dia === 4 || dia === 6) {
+        semanaCorridaSelecionada = obterSemanaCiclo();
+        openScreen('training', 'running');
+        requestAnimationFrame(() => renderizarSemanaCorrida(semanaCorridaSelecionada));
+        return;
+    }
+
+    // Domingo é recuperação/descanso: abre o resumo semanal.
+    openScreen('training', 'week');
+}
+window.openTodayTraining = openTodayTraining;
+
 function switchTrainingTab(tab) {
     document.querySelectorAll('.training-panel').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.training-tab-btn').forEach(b => b.classList.remove('active'));
