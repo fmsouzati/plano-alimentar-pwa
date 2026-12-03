@@ -1,0 +1,5 @@
+BOOTSTRAP_ADMIN_SECRET=troque-por-uma-chave-grande-e-aleatoria
+OPENAI_API_KEY=
+ANTHROPIC_API_KEY=
+AI_PROVIDER=mock
+TRANSCRIPTION_PROVIDER=mock

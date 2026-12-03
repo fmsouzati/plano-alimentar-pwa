@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "athlete-platform-v2-staging",
+  "compatibility_date": "2026-11-30",
+  "main": "./worker/index.ts",
+  "upload_source_maps": true,
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "athlete-platform-v2-staging",
+    "database_id": "c32a24bb-56f8-48a0-b6c8-e57bfba142d",
+    "migrations_dir": "migrations"
+  }],
+  "vars": {
+    "APP_ENV": "staging",
+    "AI_PROVIDER": "mock",
+    "TRANSCRIPTION_PROVIDER": "mock",
+    "OPENAI_MODEL": "gpt-6.2-sol",
+    "OPENAI_TRANSCRIBE_MODEL": "gpt-transcribe",
+    "ANTHROPIC_MODEL": "claude-haiku-5-5",
+    "SESSION_TTL_DAYS": "30"
+  },
+  "observability": { "enabled": true }
+}
