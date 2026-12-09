@@ -60,3 +60,14 @@ Todas as rotas usam mesma origem e sessão por cookie HttpOnly.
 ## Iteração 33 — rotina e triagem
 - `POST /api/intake/:id/routine` e `POST /api/intake/personal/routine`: corpo `{durationWeeks, equipment, preferences, workType, notes, days[7]{dayOfWeek, availability, workHours, sessions[]}}`. `work`, `food` e `sleep` não são mais exigidos nem gravados.
 - `POST/PUT /api/assessments`: `answers.screeningDetails` opcional, `{[chave da triagem]: texto}`; só é gravado para respostas `yes`.
+
+## Iteração 34 — cadastro
+- `POST /api/auth/register`: aceita `phone` opcional (só dígitos ou com máscara). Se enviado, precisa ter 10 a 13 dígitos; grava em `users.phone`. Requer migration `0012_user_phone.sql`.
+- `POST /api/intake/:id/routine`: cada dia aceita `trainingStatus` opcional (`TRAINS` | `REST` | `NOT_TRAINING`).
+
+## Iteração 35
+- `POST /api/plans/manual`: cada item de `sessions` aceita `exercises[]` (até 30): `{name, muscleGroup?, sets, reps, restSeconds (0–600), notes?}`.
+- `GET /api/dashboard` (Personal): `activeAthletes[]` ganha `pending_intakes`, `routine_received` e `assessment_received`.
+- `POST /api/plans/manual`: aceita `title` opcional (1–80 caracteres); sem ele, grava `Ciclo de treinamento`.
+- `PUT /api/plans/:id/title`: corpo `{title}` (1–80 caracteres). Só o Personal com vínculo ativo de escrita no aluno. Não cria nova versão; registra auditoria `PLAN_RENAMED`. Retorna `{ok:true, title}`.
+- `GET /api/evolution`: resposta ganha `athlete: {firstName, lastName, photoUrl}`.

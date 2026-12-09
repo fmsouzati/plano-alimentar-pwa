@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Field, Shell } from "../components";
 import { api, get, post, put } from "../lib/api";
-import { navigate } from "../lib/router";
+import { navigate, scrollToTop } from "../lib/router";
 
 const GOALS=["Ganhar músculo","Perder gordura","Ficar mais forte","Melhorar condicionamento","Correr melhor","Performance esportiva","Saúde e disposição","Mobilidade"];
 const SCREENING=[
@@ -107,6 +107,30 @@ export function AssessmentPage(){
     setScreeningEditing({});
   },[previous]);
 
+  const stepMounted=useRef(false);
+  useEffect(()=>{if(!stepMounted.current){stepMounted.current=true;return}if(!message)scrollToTop()},[step,review]);
+
+  // Rascunho local da avaliação solicitada pelo Personal: sair da tela não apaga o que já foi preenchido.
+  const draftKey=intakeId?`assessment-draft:${intakeId}`:"";
+  const draftLoaded=useRef(false);
+  useEffect(()=>{
+    if(!draftKey||draftLoaded.current)return;
+    draftLoaded.current=true;
+    try{
+      const raw=localStorage.getItem(draftKey);if(!raw)return;
+      const d=JSON.parse(raw);
+      if(d.form)setForm((f:any)=>({...f,...d.form,skinfolds:{...f.skinfolds,...(d.form.skinfolds||{})}}));
+      if(Array.isArray(d.goals))setGoals(d.goals);
+      if(d.screening)setScreening(d.screening);
+      if(d.screeningDetails)setScreeningDetails(d.screeningDetails);
+      if(typeof d.step==="number")setStep(d.step);
+    }catch{localStorage.removeItem(draftKey)}
+  },[draftKey]);
+  useEffect(()=>{
+    if(!draftKey||!draftLoaded.current)return;
+    try{localStorage.setItem(draftKey,JSON.stringify({form,goals,screening,screeningDetails,step,savedAt:Date.now()}))}catch{}
+  },[draftKey,form,goals,screening,screeningDetails,step]);
+
   const prior=useMemo(()=>({
     pain:previous?.answers?.pain||"",
     health:previous?.answers?.health||"",
@@ -162,6 +186,7 @@ export function AssessmentPage(){
       };
       const data=recordId?await put<any>(`/api/assessments/${encodeURIComponent(recordId)}`,payload):await post<any>("/api/assessments",payload);
       setMessage(data.composition?`Avaliação salva. Gordura corporal estimada: ${data.composition.bodyFatPct}%`:"Avaliação salva.");
+      if(draftKey)localStorage.removeItem(draftKey);
       navigate(intakeId?"/app":`/app/athlete?athlete=${encodeURIComponent(athleteId)}`);
     }catch(err){setMessage((err as Error).message)}finally{setBusy(false)}
   }
@@ -188,9 +213,19 @@ export function AssessmentPage(){
     <div className="progress-steps">{[0,1,2].map(i=><span className={i<=step?"active":""} key={i}/>)}</div>
     {review&&message&&<div id="assessment-feedback" className="error-box" role="alert">{message}</div>}
 
-    {recordId&&viewOnly&&<div className="actions"><Button variant="secondary" onClick={()=>setViewOnly(false)}>Editar avaliação</Button><Button variant="secondary" disabled={busy} onClick={async()=>{if(!window.confirm("Excluir definitivamente esta avaliação?"))return;setBusy(true);try{await api(`/api/assessments/${encodeURIComponent(recordId)}`,{method:"DELETE"});navigate(`/app/athlete?athlete=${encodeURIComponent(athleteId)}`)}catch(err){setMessage((err as Error).message)}finally{setBusy(false)}}}>Excluir avaliação</Button></div>}
-    {review&&<Card><h2>Revise antes de enviar</h2><p>As informações serão compartilhadas com seu Personal. Informe apenas medidas que você realmente possui.</p><p><strong>Saúde:</strong> {form.health} • {form.pain}</p><p><strong>Histórico:</strong> {form.trainingHistory} • {form.experienceTime} • {form.breakTime} • {form.recovery}</p>{SCREENING.map(([k,label])=><p key={k}>{label} <strong>{screening[k]==="yes"?"Sim":"Não"}</strong>{screening[k]==="yes"&&screeningDetails[k]&&<> — {screeningDetails[k]}</>}</p>)}<p><strong>Objetivos:</strong> {goals.join(", ")} {form.objectiveText}</p><p>Peso: {form.weightKg} kg • Altura: {form.heightCm} cm</p><p>Método: {COMPOSITION_METHODS.find(x=>x[0]===form.compositionMethod)?.[1]} • Referência: {form.referenceSex}</p><p>{[["Pescoço",form.neckCm],["Abdômen",form.abdomenCm],["Cintura",form.waistCm],["Quadril",form.hipCm],["Gordura %",form.measuredBodyFatPct],["Meta %",form.bodyFatGoalPct],...Object.entries(form.skinfolds).map(([k,v])=>[SKINFOLD_LABELS[k],v])].filter(x=>x[1]!=="").map(x=>`${x[0]}: ${x[1]}`).join(" • ")}</p><div className="actions"><Button variant="secondary" onClick={()=>{setReview(false);setStep(0)}}>Editar respostas</Button><Button disabled={busy} onClick={save}>Enviar avaliação</Button></div></Card>}
-    <fieldset hidden={review} className="assessment-readonly" disabled={viewOnly||busy}>
+    {recordId&&viewOnly&&<div className="actions assessment-delete-row"><Button variant="ghost" disabled={busy} onClick={async()=>{if(!window.confirm("Excluir definitivamente esta avaliação?"))return;setBusy(true);try{await api(`/api/assessments/${encodeURIComponent(recordId)}`,{method:"DELETE"});navigate(`/app/athlete?athlete=${encodeURIComponent(athleteId)}`)}catch(err){setMessage((err as Error).message)}finally{setBusy(false)}}}>Excluir avaliação</Button></div>}
+    {(review||(recordId&&viewOnly&&!!previous))&&(()=>{const mode=review?"review":"view";const yes=SCREENING.filter(([k])=>screening[k]==="yes");const measures=[["Peso",form.weightKg,"kg"],["Altura",form.heightCm,"cm"],["Pescoço",form.neckCm,"cm"],["Abdômen",form.abdomenCm,"cm"],["Cintura",form.waistCm,"cm"],["Quadril",form.hipCm,"cm"],["Gordura",form.measuredBodyFatPct,"%"],["Meta de gordura",form.bodyFatGoalPct,"%"],...Object.entries(form.skinfolds||{}).map(([k,v])=>[SKINFOLD_LABELS[k],v,"mm"])].filter(x=>x[1]!==""&&x[1]!==null&&x[1]!==undefined);const history=[form.trainingHistory,form.experienceTime&&`Experiência: ${form.experienceTime}`,form.breakTime&&`Parado: ${form.breakTime}`].filter(Boolean);return <div className="assessment-review">
+      {mode==="review"?<Card className="assessment-review-hero"><div className="eyebrow">QUASE LÁ</div><h2>Confira sua avaliação</h2><p>Seu Personal vai usar estas respostas para montar a prescrição do seu próximo treino.</p></Card>:<Card className="assessment-review-hero"><div className="eyebrow">{previous?.answers?.reportedByAthlete?"INFORMADA PELO ATLETA":"REGISTRADA PELO PERSONAL"} • {String(previous?.assessment_date||"").slice(0,10).split("-").reverse().join("/")}</div><h2>{previous?.assessment_type==="REASSESSMENT"?"Reavaliação":"Avaliação inicial"}</h2><div className="review-hero-metrics">{[["Peso",previous?.weight_kg,"kg"],["Gordura",previous?.body_fat_pct,"%"],["Massa magra",previous?.estimated_fat_free_mass_kg,"kg"],["Massa de gordura",previous?.estimated_body_fat_kg,"kg"]].filter(x=>x[1]!==null&&x[1]!==undefined&&x[1]!=="").map(([l,v,u])=><div key={String(l)}><strong>{String(v).replace(".",",")}<span>{u}</span></strong><small>{l}</small></div>)}</div></Card>}
+      <Card className="assessment-review-section"><h3><span aria-hidden="true">🎯</span> Objetivos</h3><div className="review-chips">{goals.map(g=><span key={g} className="review-chip">{g}</span>)}</div>{form.objectiveText&&<p className="review-text">{form.objectiveText}</p>}</Card>
+      <Card className="assessment-review-section"><h3><span aria-hidden="true">❤️</span> Saúde</h3><dl className="review-list"><div><dt>Dores ou limitações</dt><dd>{form.pain}</dd></div><div><dt>Saúde e medicamentos</dt><dd>{form.health}</dd></div></dl>
+        {yes.length?<div className="review-attention"><strong>Pontos de atenção na triagem</strong>{yes.map(([k,label])=><p key={k}><span>{label}</span>{screeningDetails[k]&&<em>{screeningDetails[k]}</em>}</p>)}</div>:<div className="review-ok">✓ Triagem sem pontos de atenção</div>}</Card>
+      <Card className="assessment-review-section"><h3><span aria-hidden="true">🏋️</span> Histórico de treino</h3><div className="review-chips">{history.map(h=><span key={h} className="review-chip muted-chip">{h}</span>)}</div>{form.recovery&&<p className="review-text">{form.recovery}</p>}</Card>
+      <Card className="assessment-review-section"><h3><span aria-hidden="true">📏</span> Medidas</h3><div className="review-measures">{measures.map(([label,value,unit])=><div key={label} className="review-measure"><small>{label}</small><strong>{value}<span> {unit}</span></strong></div>)}</div><p className="review-meta">{COMPOSITION_METHODS.find(x=>x[0]===form.compositionMethod)?.[1]} • Referência {form.referenceSex==="female"?"feminina":"masculina"}</p></Card>
+      {mode==="review"?<><p className="muted review-share">As informações serão compartilhadas com seu Personal.</p>
+      <div className="actions review-actions"><Button variant="secondary" onClick={()=>{setReview(false);setStep(0)}}>Editar respostas</Button><Button disabled={busy} onClick={save}>Enviar avaliação</Button></div></>
+      :<div className="actions review-actions"><Button variant="secondary" onClick={()=>navigate(`/app/athlete?athlete=${encodeURIComponent(athleteId)}`)}>Voltar ao aluno</Button><Button onClick={()=>{setViewOnly(false);setStep(0)}}>Editar avaliação</Button></div>}
+    </div>})()}
+    <fieldset hidden={review||(!!recordId&&viewOnly&&!!previous)} className="assessment-readonly" disabled={viewOnly||busy}>
     {step===0&&<Card>
       <div className="eyebrow">1 • COMO VOCÊ ESTÁ?</div><h2>Saúde, cuidados e histórico de treino</h2>
       <div className="stack">
@@ -267,7 +302,7 @@ export function AssessmentPage(){
 
     </fieldset>
     {!review&&message&&<div id="assessment-feedback" className="error-box" role="alert">{message}</div>}
-    {!review&&<div className="actions"><Button variant="secondary" disabled={step===0||busy} onClick={()=>setStep(s=>s-1)}>Voltar</Button>{step===2?(viewOnly?<Button onClick={()=>navigate(`/app/athlete?athlete=${encodeURIComponent(athleteId)}`)}>Voltar ao aluno</Button>:<Button disabled={busy} onClick={()=>{if(intakeId){const issue=validate(2);setMessage(issue);if(!issue)setReview(true)}else void save()}}>{busy?"Salvando…":intakeId?"Revisar avaliação":recordId?"Salvar alterações":reassessment?"Salvar reavaliação":"Concluir avaliação"}</Button>):<Button disabled={busy} onClick={next}>Continuar</Button>}</div>}
+    {!review&&!(recordId&&viewOnly&&previous)&&<div className="actions"><Button variant="secondary" disabled={step===0||busy} onClick={()=>setStep(s=>s-1)}>Voltar</Button>{step===2?(viewOnly?<Button onClick={()=>navigate(`/app/athlete?athlete=${encodeURIComponent(athleteId)}`)}>Voltar ao aluno</Button>:<Button disabled={busy} onClick={()=>{if(intakeId){const issue=validate(2);setMessage(issue);if(!issue)setReview(true)}else void save()}}>{busy?"Salvando…":intakeId?"Revisar avaliação":recordId?"Salvar alterações":reassessment?"Salvar reavaliação":"Concluir avaliação"}</Button>):<Button disabled={busy} onClick={next}>Continuar</Button>}</div>}
   </div></Shell>;
 }
 

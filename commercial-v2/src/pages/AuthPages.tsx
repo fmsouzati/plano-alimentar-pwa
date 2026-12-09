@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Button, Card, Field } from "../components";
 import { post } from "../lib/api";
 import { navigate } from "../lib/router";
@@ -12,13 +12,26 @@ function EyeIcon({open}:{open:boolean}){
     : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6S18 18 12 18 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/></svg>;
 }
 
-function PasswordInput({value,onChange,placeholder,autoComplete="current-password",required=true}:{value:string;onChange:(value:string)=>void;placeholder?:string;autoComplete?:string;required?:boolean}){
-  const [show,setShow]=useState(false);
+function PasswordInput({value,onChange,placeholder,autoComplete="current-password",required=true,show:controlledShow,onToggle}:{value:string;onChange:(value:string)=>void;placeholder?:string;autoComplete?:string;required?:boolean;show?:boolean;onToggle?:()=>void}){
+  const [ownShow,setOwnShow]=useState(false);
+  const show=controlledShow??ownShow;
+  const toggle=onToggle??(()=>setOwnShow(v=>!v));
   return <div className="password-control">
-    <input value={value} onChange={e=>onChange(e.target.value)} type={show?"text":"password"} placeholder={placeholder} autoComplete={autoComplete} required={required}/>
-    <button type="button" className="password-toggle" onClick={()=>setShow(v=>!v)} aria-label={show?"Ocultar senha":"Mostrar senha"} title={show?"Ocultar senha":"Mostrar senha"}>
-      <EyeIcon open={show}/>
+    <input value={value} onChange={e=>onChange(e.target.value)} type={show?"text":"password"} placeholder={placeholder} autoComplete={autoComplete} required={required} autoCapitalize="none" autoCorrect="off" spellCheck={false}/>
+    <button type="button" className={`password-toggle ${show?"is-visible":""}`} onClick={toggle} aria-pressed={show} aria-label={show?"Ocultar senha":"Mostrar senha"} title={show?"Ocultar senha":"Mostrar senha"}>
+      <EyeIcon open={show}/><span>{show?"Ocultar":"Mostrar"}</span>
     </button>
+  </div>;
+}
+
+function AuthLayout({children,className=""}:{children:ReactNode;className?:string}){
+  return <div className="auth-page login-page">
+    <div className="auth-stage">
+      <div className="auth-brand-block">
+        <img className="login-mark" src="/icon.svg" alt=""/><div className="auth-brand">Duke Personal</div>
+      </div>
+      <Card className={`auth-card login-card ${className}`}>{children}</Card>
+    </div>
   </div>;
 }
 
@@ -69,13 +82,7 @@ export function LoginPage() {
     } catch (err) { setMessage((err as Error).message); }
   }
 
-  return <div className="auth-page login-page">
-    <div className="auth-stage">
-      <div className="auth-brand-block">
-        <img className="login-mark" src="/icon.svg" alt=""/><div className="auth-brand">Duke Personal</div>
-      </div>
-
-      <Card className="auth-card login-card">
+  return <AuthLayout>
         <div className="login-intro">
           <div className="eyebrow">BEM-VINDO</div>
           <h1>Entre na sua conta</h1>
@@ -99,9 +106,15 @@ export function LoginPage() {
         </div>
 
         <AuthFooter setMessage={setMessage}/>
-      </Card>
-    </div>
-  </div>;
+  </AuthLayout>;
+}
+
+function maskPhone(value:string){
+  const d=value.replace(/\D/g,"").slice(0,11);
+  if(d.length<=2)return d.length?`(${d}`:"";
+  if(d.length<=6)return `(${d.slice(0,2)}) ${d.slice(2)}`;
+  if(d.length<=10)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
+  return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
 }
 
 function maskBirthDate(value:string){
@@ -131,10 +144,15 @@ export function RegisterPage() {
   const { refresh } = useAuth();
   const [role, setRole] = useState<"ALUNO"|"PERSONAL_TRAINER"|null>(null);
   const [form, setForm] = useState({
-    firstName:"", lastName:"", email:"", password:"", birthDate:"", city:"", state:""
+    firstName:"", lastName:"", email:"", phone:"", birthDate:"", city:"", state:"", password:"", confirmPassword:""
   });
   const [message, setMessage] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [busy, setBusy] = useState(false);
   const update=(key:string,value:string)=>setForm(v=>({...v,[key]:value}));
+  const phoneDigits=form.phone.replace(/\D/g,"");
+  const passwordsTyped=form.password.length>0&&form.confirmPassword.length>0;
+  const passwordsMatch=form.password===form.confirmPassword;
 
   function chooseRole(next:"ALUNO"|"PERSONAL_TRAINER"){
     setRole(next);
@@ -149,17 +167,21 @@ export function RegisterPage() {
     if(!role){setMessage("Escolha como você vai usar o app.");return}
     const normalizedBirthDate=birthDateToIso(form.birthDate);
     if(normalizedBirthDate===null){setMessage("Informe a data de nascimento no formato DD/MM/AAAA.");return}
+    if(phoneDigits.length<10){setMessage("Informe o telefone com DDD. Ex.: (31) 99999-9999.");return}
+    if(form.password.length<8){setMessage("A senha precisa ter pelo menos 8 caracteres.");return}
+    if(!passwordsMatch){setMessage("As duas senhas não estão iguais. Digite novamente.");return}
+    if(busy)return;
+    setBusy(true);
     try {
       setMessage("");
-      await post("/api/auth/register", { ...form, birthDate: normalizedBirthDate, role });
+      const {confirmPassword:_confirm,...data}=form;
+      await post("/api/auth/register", { ...data, phone: phoneDigits, birthDate: normalizedBirthDate, role });
       await refresh();
       navigate("/app");
-    } catch (err) { setMessage((err as Error).message); }
+    } catch (err) { setMessage((err as Error).message); } finally { setBusy(false); }
   }
 
-  return <div className="auth-page">
-    <div className="auth-brand">Duke Personal</div>
-    <Card className="auth-card wide register-card">
+  return <AuthLayout className="register-card">
       <button type="button" className="auth-back-button" onClick={()=>navigate("/login")}>‹ Voltar para o login</button>
       <div className="eyebrow">CRIAR CONTA</div>
       <h1>{role?"Complete seu cadastro":"Como você vai usar o app?"}</h1>
@@ -184,21 +206,23 @@ export function RegisterPage() {
           <Field label="Sobrenome"><input value={form.lastName} onChange={e=>update("lastName",e.target.value)} required /></Field>
         </div>
         <Field label="E-mail"><input value={form.email} onChange={e=>update("email",e.target.value)} type="email" autoComplete="email" required /></Field>
-        <Field label="Senha"><PasswordInput value={form.password} onChange={v=>update("password",v)} placeholder="Mínimo de 8 caracteres" autoComplete="new-password"/></Field>
+        <Field label="Telefone (com DDD)"><input value={form.phone} onChange={e=>update("phone",maskPhone(e.target.value))} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(31) 99999-9999" maxLength={15} required /></Field>
         <div className="form-grid">
           <Field label="Data de nascimento"><input value={form.birthDate} onChange={e=>update("birthDate",maskBirthDate(e.target.value))} type="text" inputMode="numeric" autoComplete="bday" maxLength={10} placeholder="DD/MM/AAAA" /></Field>
           <Field label="Cidade"><input value={form.city} onChange={e=>update("city",e.target.value)} placeholder="Sua cidade" autoComplete="address-level2" /></Field>
         </div>
         <Field label="UF"><input value={form.state} onChange={e=>update("state",e.target.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,2))} maxLength={2} placeholder="UF" autoComplete="address-level1" /></Field>
+        <div className="register-password-block">
+          <Field label="Crie sua senha"><PasswordInput value={form.password} onChange={v=>update("password",v)} placeholder="Mínimo de 8 caracteres" autoComplete="new-password" show={showPasswords} onToggle={()=>setShowPasswords(v=>!v)}/></Field>
+          <Field label="Confirme a senha"><PasswordInput value={form.confirmPassword} onChange={v=>update("confirmPassword",v)} placeholder="Digite a mesma senha" autoComplete="new-password" show={showPasswords} onToggle={()=>setShowPasswords(v=>!v)}/></Field>
+          {passwordsTyped&&<div className={`password-match ${passwordsMatch?"ok":"bad"}`} role="status">{passwordsMatch?"✓ As senhas são iguais":"As senhas ainda não são iguais"}</div>}
+        </div>
         {message && <div className={authMessageClass(message)}>{message}</div>}
-        <Button type="submit" className="register-submit">Criar conta</Button>
+        <Button type="submit" className="register-submit" disabled={busy}>{busy?"Criando conta…":"Criar conta"}</Button>
       </form>}
 
       {!role&&message&&<div className={authMessageClass(message)}>{message}</div>}
-      <button className="auth-link" onClick={()=>navigate("/login")}>Já tenho conta</button>
-      <AuthFooter setMessage={setMessage}/>
-    </Card>
-  </div>;
+  </AuthLayout>;
 }
 
 export function ForgotPasswordPage(){
@@ -216,20 +240,20 @@ export function ForgotPasswordPage(){
     }catch(err){setMessage((err as Error).message)}
   }
 
-  return <div className="auth-page">
-    <div className="auth-brand">Duke Personal</div>
-    <Card className="auth-card">
+  return <AuthLayout className="forgot-card">
+      <button type="button" className="auth-back-button" onClick={()=>navigate("/login")}>‹ Voltar para o login</button>
+      <div className="login-intro">
       <div className="eyebrow">RECUPERAR ACESSO</div>
       <h1>Esqueceu sua senha?</h1>
       <p className="muted">Informe o e-mail da conta. No beta, um Admin Master libera um link seguro e de uso único para você definir uma nova senha.</p>
-      <form className="stack" onSubmit={submit}>
+      </div>
+      <form className="stack login-form" onSubmit={submit}>
         <Field label="E-mail"><input value={email} onChange={e=>setEmail(e.target.value)} type="email" autoComplete="email" placeholder="voce@email.com" required/></Field>
         {message&&<div className={sent?"success-box":"error-box"}>{message}</div>}
-        <Button type="submit">Solicitar recuperação</Button>
+        {!sent&&<Button type="submit" className="login-submit">Solicitar recuperação</Button>}
       </form>
-      <button className="auth-link" onClick={()=>navigate("/login")}>Voltar para o login</button>
-    </Card>
-  </div>;
+      {sent&&<Button className="login-submit top-space" onClick={()=>navigate("/login")}>Voltar para o login</Button>}
+  </AuthLayout>;
 }
 
 export function ResetPasswordPage(){
@@ -251,18 +275,15 @@ export function ResetPasswordPage(){
     }catch(err){setMessage((err as Error).message)}
   }
 
-  return <div className="auth-page">
-    <div className="auth-brand">Duke Personal</div>
-    <Card className="auth-card">
+  return <AuthLayout className="reset-card">
       <div className="eyebrow">NOVA SENHA</div>
       <h1>Redefina sua senha</h1>
-      {!token?<div className="error-box">Este link de recuperação não contém um token válido.</div>:<form className="stack" onSubmit={submit}>
+      {!token?<div className="error-box">Este link de recuperação não contém um token válido.</div>:<form className="stack login-form" onSubmit={submit}>
         <Field label="Nova senha"><PasswordInput value={password} onChange={setPassword} placeholder="Mínimo de 10 caracteres" autoComplete="new-password"/></Field>
         <Field label="Confirmar nova senha"><PasswordInput value={confirm} onChange={setConfirm} placeholder="Repita a nova senha" autoComplete="new-password"/></Field>
         {message&&<div className={done?"success-box":"error-box"}>{message}</div>}
         {!done&&<Button type="submit">Salvar nova senha</Button>}
       </form>}
       <button className="auth-link" onClick={()=>navigate("/login")}>{done?"Entrar na conta":"Voltar para o login"}</button>
-    </Card>
-  </div>;
+  </AuthLayout>;
 }

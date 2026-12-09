@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Card, Empty, Pill, Shell } from "../components";
 import { get, post } from "../lib/api";
 import { navigate } from "../lib/router";
+import { athleteStatus } from "../lib/athlete-status";
 
 export function TrainerPage(){
   const action=new URLSearchParams(window.location.search).get("action");
@@ -43,7 +44,7 @@ export function TrainerPage(){
       <div className="section-title"><h2>{action==="prescribe"?"Para quem vamos prescrever?":"Alunos ativos"}</h2><Pill active>{active.length}</Pill></div>
       {active.length?active.map((athlete:any)=><button className="trainer-student-card" key={athlete.athlete_user_id} onClick={()=>navigate(`/app/athlete?athlete=${athlete.athlete_user_id}`)}>
         <div className="avatar">{athlete.photo_url?<img src={athlete.photo_url} alt=""/>:<span>{athlete.first_name?.[0]}{athlete.last_name?.[0]}</span>}</div>
-        <div className="grow"><strong>{athlete.first_name} {athlete.last_name}</strong><small>{[athlete.city,athlete.state].filter(Boolean).join(" • ")||"Cidade não informada"}</small><small>{athlete.plan_status==="ACTIVE"?"Treino ativo":"Prescrição pendente"}</small></div>
+        <div className="grow"><strong>{athlete.first_name} {athlete.last_name}</strong><small>{[athlete.city,athlete.state].filter(Boolean).join(" • ")||"Cidade não informada"}</small>{(()=>{const st=athleteStatus(athlete);return <small className={`athlete-status-tag ${st.tone}`}>{st.label}</small>})()}</div>
         <span>›</span>
       </button>):<Empty
         title={action==="prescribe"?"Vincule um aluno antes de prescrever":"Nenhum aluno ativo"}

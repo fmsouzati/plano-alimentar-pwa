@@ -313,3 +313,39 @@ Ajustes do teste com aluna no preenchimento da rotina (solicitação do Personal
 - `Revisar rotina` aparece assim que os 7 dias estão preenchidos;
 - API `/api/intake/:id/routine` não exige mais `work`, `food` e `sleep`; respostas antigas que tinham esses campos continuam sendo exibidas ao Personal;
 - triagem da anamnese: ao responder `Sim`, aparece um campo para descrever, com `Salvar` e `Editar`; a descrição é salva em `answers.screeningDetails` e aparece na revisão. Antes o texto se perdia ao salvar.
+
+## 0.31.0 — 2026-12-09
+Ajustes do teste das telas de acesso:
+- `Esqueci minha senha` e `Redefinir senha` passam a usar o mesmo visual do login (logo e nome no topo, cartão centralizado), com `‹ Voltar para o login` no topo do cartão;
+- depois de solicitar a recuperação, o botão vira `Voltar para o login`;
+- `Criar conta` também usa o visual do login, centralizado;
+- novo campo `Telefone (com DDD)` no cadastro, com máscara `(31) 99999-9999`; obrigatório na tela e gravado em `users.phone`;
+- senha passa a ser o último passo do cadastro, com `Confirme a senha` e aviso em tempo real se as duas são iguais;
+- botão do olho mostra o texto `Mostrar`/`Ocultar`, área de toque maior e controla os dois campos de senha juntos no cadastro;
+- botão `Já tenho conta` removido do cadastro (o `Voltar para o login` já cumpre esse papel);
+- aviso no celular quando o Personal envia solicitação de avaliação ou de rotina (mesmo mecanismo dos lembretes de alimentação e treino; cada solicitação avisa uma vez e abre direto o formulário);
+- Home do atleta sem plano ganha o botão `🔔 Avisar no celular quando meu Personal pedir algo` quando as notificações ainda não estão liberadas;
+- Home do atleta: quando há solicitação pendente, o primeiro cartão vira `SEU PERSONAL PEDIU`, com os botões `Preencher avaliação` e `Preencher rotina da semana` dentro dele; sem solicitação, o texto fala em `prescrição do seu próximo treino`; vínculo ainda pendente mostra `Aguardando <Personal> aceitar`;
+- `Revisar avaliação` redesenhada: cartão de destaque, seções com ícones (Objetivos, Saúde, Histórico, Medidas), objetivos e histórico em etiquetas, medidas em quadradinhos, triagem mostra só os pontos de atenção com a descrição;
+- rotina: frase explicando que é o padrão básico que a pessoa consegue manter, para o Personal montar a prescrição do próximo treino, não para controlar o dia a dia;
+- rotina: `Atividades` em cartão próprio, com `Treino neste dia`, `Não treino neste dia` e `Não estou treinando atualmente / vou começar agora` (gravado em `trainingStatus` do dia);
+- rotina: horário da atividade digitável (`07:00`, aceita `7` ou `0700`) e sem estourar o cartão;
+- rotina: `Salvar <dia>` fica acima de `+ Adicionar outra atividade`;
+- rascunho automático: rotina e avaliação solicitadas pelo Personal ficam salvas no aparelho; se o aluno sair no meio, continua de onde parou; o rascunho é apagado depois do envio;
+- toda navegação para uma página nova abre no topo (janela e áreas com rolagem própria), e a troca de etapas da rotina e da avaliação também volta ao topo;
+- migration `0012_user_phone.sql` (aditiva).
+
+## 0.32.0 — 2026-12-09
+Lado do Personal e prescrição de exercícios:
+- carteira do Personal (Início e Alunos) mostra a situação real de cada aluno: `Aguardando o aluno preencher`, `✓ Avaliação e rotina recebidas • prescrever treino`, `Treino em rascunho`, `Treino ativo` (no lugar de `Prescrição pendente` fixo);
+- workspace do aluno: cartão `PRÓXIMO PASSO` quando avaliação e rotina chegaram; botões viram `Avaliação recebida` / `Rotina recebida` (abrem a visualização) em vez de oferecer enviar a solicitação de novo; pedir reavaliação/rotina atualizada fica como link discreto;
+- cartão `Treino` inteiro é clicável e abre a prescrição;
+- cartão `Evolução` mostra gráfico de barras (peso, massa magra, massa de gordura) com marca da avaliação anterior e variação;
+- avaliação aberta pelo Personal aparece no novo formato de leitura (cartão de destaque com peso, gordura, massa magra e massa de gordura) com `Editar avaliação`;
+- rotina recebida aparece em formato visual: resumo, etiquetas e semana em cartões por dia;
+- prescrição manual redesenhada: espaçamento entre títulos e campos, campos que não quebram ao remover treino, abas por dia (SEG…DOM), `Copiar de outro dia`, rascunho automático no aparelho;
+- novo `+ Exercício` em cada treino: escolhe grupo muscular → exercício (biblioteca com os exercícios do Full Body A/B/C da PWA original, com séries/reps/descanso de referência, mais opções comuns e campo livre) → séries, repetições e descanso; editar, reordenar e remover;
+- exercícios são gravados no plano (`content.weeks[].sessions[].exercises`) e aparecem na tela do treino.
+- tela do aluno (visão do Personal): sai `Workspace do Personal` e o subtítulo; fica `Acompanhamento do aluno` com o nome do aluno em destaque, grande;
+- nome do ciclo: campo `Nome do ciclo` na prescrição e botão `✎ Renomear ciclo` no cartão do plano (`PUT /api/plans/:id/title`);
+- cartão do plano ocupa a largura toda: nome do ciclo, semanas, versão e status, modalidades e semana com contagem de exercícios.

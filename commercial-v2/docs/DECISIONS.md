@@ -107,3 +107,20 @@ Quando um Personal encerra a conta no mesmo dia:
 - O aluno salva um dia e pode copiá-lo para os dias ainda não preenchidos; dias já preenchidos nunca são sobrescritos pela cópia.
 - A API passou a aceitar rotinas sem `work`, `food` e `sleep`. Sem migração: os dados continuam em `intake_requests.response_json`.
 - Triagem: cada resposta `Sim` exige uma descrição no formulário, salva em `answers.screeningDetails` (somente para as perguntas marcadas como `Sim`, até 1000 caracteres). O backend não bloqueia avaliações antigas sem descrição.
+
+## Iteração 34: telas de acesso
+
+- Login, cadastro, recuperação e redefinição de senha usam um único layout (`AuthLayout` em `AuthPages.tsx`), para não quebrar o visual de uma tela quando outra muda.
+- Telefone é obrigatório no formulário de cadastro, mas o backend aceita cadastro sem telefone para não quebrar versões do app ainda em cache; quando enviado, precisa ter de 10 a 13 dígitos e é gravado só com números em `users.phone`.
+- A confirmação de senha é validada apenas no frontend; o backend continua recebendo uma única senha.
+- Aviso de solicitação (avaliação/rotina) usa o mesmo mecanismo dos lembretes de alimentação e treino (`src/lib/request-notifications.ts`): o app consulta `/api/intake` a cada minuto e ao voltar para a tela, e mostra a notificação pelo Service Worker. Limitação conhecida: com o app totalmente fechado, o aviso só aparece quando o app é aberto de novo. Para avisar com o app fechado é preciso Web Push pelo Worker (próxima etapa).
+- Rascunho da rotina e da avaliação solicitadas fica no `localStorage` do aparelho (`routine-draft:<id>`, `routine-draft-personal:<atleta>`, `assessment-draft:<id>`), apagado após o envio. Não vai para o servidor: se o aluno trocar de aparelho, recomeça.
+- Cada dia da rotina tem `trainingStatus` (`TRAINS`, `REST`, `NOT_TRAINING`); o backend grava quando vier um desses valores e aceita respostas antigas sem ele.
+
+## Iteração 35: prescrição de exercícios pelo Personal
+
+- A prescrição manual passa a gravar exercícios por sessão no mesmo formato do plano (`name`, `sets`, `reps`, `restSeconds`, `notes`, `durationMinutes`) mais `muscleGroup`. O mesmo treino da semana é repetido em todas as semanas do ciclo; ajustes por semana ficam para a revisão do plano.
+- Biblioteca de exercícios fica no frontend (`src/lib/exercise-library.ts`), começando pelos exercícios do Full Body A/B/C importado da PWA pessoal. Sem tabela no banco por enquanto; o Personal pode digitar exercícios fora da lista.
+- Situação do aluno na carteira vem do dashboard (`pending_intakes`, `routine_received`, `assessment_received`) e é traduzida em `src/lib/athlete-status.ts`.
+- Nome do ciclo é definido pelo Personal (`Nome do ciclo` na prescrição, padrão `Ciclo de treinamento`) e pode ser renomeado depois sem gerar nova versão do plano; a renomeação fica no histórico de auditoria (`PLAN_RENAMED`).
+- A tela do aluno na visão do Personal mostra o nome do aluno como título principal; o nome vem de `GET /api/evolution` para não precisar de outra chamada.

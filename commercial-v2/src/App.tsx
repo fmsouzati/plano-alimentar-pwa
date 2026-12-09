@@ -18,6 +18,7 @@ import { GuidePage } from "./pages/GuidePage";
 import { HydrationPage } from "./pages/HydrationPage";
 import { startNutritionNotificationRuntime, stopNutritionNotificationRuntime } from "./lib/nutrition-notifications";
 import { startTrainingNotificationRuntime, stopTrainingNotificationRuntime } from "./lib/training-notifications";
+import { startRequestNotificationRuntime, stopRequestNotificationRuntime } from "./lib/request-notifications";
 import { useEffect } from "react";
 
 export default function App(){
@@ -28,13 +29,16 @@ export default function App(){
     if(user?.roles.includes("ALUNO")){
       startNutritionNotificationRuntime();
       startTrainingNotificationRuntime();
+      startRequestNotificationRuntime();
       return()=>{
         stopNutritionNotificationRuntime();
         stopTrainingNotificationRuntime();
+        stopRequestNotificationRuntime();
       };
     }
     stopNutritionNotificationRuntime();
     stopTrainingNotificationRuntime();
+    stopRequestNotificationRuntime();
   },[user?.id]);
 
   if(loading)return <div className="center-screen"><div className="loader"/></div>;

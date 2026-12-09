@@ -6,6 +6,8 @@ import { useAuth } from "../lib/auth";
 import { useAppMode } from "../lib/app-mode";
 import { promptInstallApp } from "../lib/pwa-install";
 import { enableTrainingNotifications, trainingNotificationPermission } from "../lib/training-notifications";
+import { enableRequestNotifications } from "../lib/request-notifications";
+import { athleteStatus } from "../lib/athlete-status";
 
 const dayName=(n:number)=>["","Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"][n]||"Hoje";
 const fmt=(iso?:string)=>{
@@ -95,6 +97,12 @@ function AthleteHome({data,firstName}:{data:any;firstName:string}){
     navigate(rejected?"/app/directory":"/app");
   }
 
+  async function enableRequestAlerts(){
+    const message=await enableRequestNotifications();
+    setTrainingMessage(message);
+    setTrainingPermission(trainingNotificationPermission());
+  }
+
   async function enableTrainingReminder(){
     const message=await enableTrainingNotifications();
     setTrainingMessage(message);
@@ -167,14 +175,23 @@ function AthleteHome({data,firstName}:{data:any;firstName:string}){
           </button>}
           {trainingMessage&&<small className="training-reminder-message">{trainingMessage}</small>}
         </>
-      : <Card className="athlete-awaiting-plan">
-          {!data.intakeRequests?.length&&<div className="eyebrow">PRÓXIMO PASSO</div>}
-          <h2>Aguardando prescrição do Personal</h2>
-          <p className="muted">Seu Personal pode solicitar sua avaliação e rotina para preparar a prescrição.</p>
-          {!data.relationship&&<Button onClick={()=>navigate("/app/directory")}>Encontrar Personal</Button>}
-        </Card>}
+      : (data.intakeRequests||[]).length
+        ? <Card className="athlete-awaiting-plan has-requests">
+            <div className="eyebrow">SEU PERSONAL PEDIU</div>
+            <h2>{(data.intakeRequests||[]).length>1?"Preencha para receber seu próximo treino":"Falta pouco para receber seu próximo treino"}</h2>
+            <p className="muted">{data.relationship?.trainer_name||"Seu Personal"} precisa destas informações para montar a prescrição do seu próximo treino.</p>
+            <div className="intake-pending-list">{(data.intakeRequests||[]).map((q:any)=><button key={q.id} className="card intake-link intake-pending" onClick={()=>navigate(`/app/intake?request=${encodeURIComponent(q.id)}&kind=${q.kind}`)}><strong>{q.kind==="ASSESSMENT"?"Preencher avaliação":"Preencher rotina da semana"}</strong><small>{q.kind==="ASSESSMENT"?"Saúde, objetivos e medidas":"Seus horários e treinos da semana"} ›</small></button>)}</div>
+          </Card>
+        : <Card className="athlete-awaiting-plan">
+            <div className="eyebrow">PRÓXIMO PASSO</div>
+            {data.relationship?.status==="PENDING"
+              ? <><h2>Aguardando {data.relationship.trainer_name||"o Personal"} aceitar</h2><p className="muted">Assim que o Personal aceitar o acompanhamento, ele poderá pedir sua avaliação e rotina para montar a prescrição do seu próximo treino.</p></>
+              : data.relationship
+              ? <><h2>Aguardando a prescrição do seu próximo treino</h2><p className="muted">{data.relationship.trainer_name||"Seu Personal"} está preparando a prescrição do seu próximo treino. Se ele precisar da sua avaliação ou rotina, o pedido aparece aqui.</p></>
+              : <><h2>Escolha seu Personal</h2><p className="muted">Escolha um Personal para receber a prescrição do seu treino.</p><Button onClick={()=>navigate("/app/directory")}>Encontrar Personal</Button></>}
+          </Card>}
 
-    {(data.intakeRequests||[]).map((q:any)=><button key={q.id} className="card intake-link intake-pending" onClick={()=>navigate(`/app/intake?request=${encodeURIComponent(q.id)}&kind=${q.kind}`)}><strong>{q.kind==="ASSESSMENT"?"Solicitação de avaliação":"Solicitação de rotina"}</strong><small>Preencher e enviar ao seu Personal ›</small></button>)}
+    {!cycle&&trainingPermission!=="granted"&&trainingPermission!=="unsupported"&&<div className="request-alerts-activate"><button className="training-reminder-activate" onClick={()=>void enableRequestAlerts()}>🔔 Avisar no celular quando meu Personal pedir algo</button>{trainingMessage&&<small className="training-reminder-message">{trainingMessage}</small>}</div>}
     <Card className="section-gap compact-followup">
       <div className="section-title"><h2>Personal Trainer</h2></div>
       {data.relationship
@@ -218,7 +235,7 @@ function TrainerHome({data,firstName}:{data:any;firstName:string}){
       {active.length
         ? <div className="trainer-home-athletes">{active.slice(0,4).map((athlete:any)=><div className="trainer-home-athlete" key={athlete.athlete_user_id}>
             <div className="avatar">{athlete.photo_url?<img src={athlete.photo_url} alt=""/>:<span>{`${athlete.first_name?.[0]||""}${athlete.last_name?.[0]||""}`}</span>}</div>
-            <div className="grow"><strong>{athlete.first_name} {athlete.last_name}</strong><small>{athlete.latest_assessment_date?`Avaliação: ${fmt(athlete.latest_assessment_date)}`:"Sem avaliação profissional"}</small><small>{athlete.plan_status==="ACTIVE"?"Treino ativo":"Prescrição pendente"}</small></div>
+            <div className="grow"><strong>{athlete.first_name} {athlete.last_name}</strong><small>{athlete.latest_assessment_date?`Avaliação: ${fmt(athlete.latest_assessment_date)}`:"Sem avaliação profissional"}</small>{(()=>{const st=athleteStatus(athlete);return <small className={`athlete-status-tag ${st.tone}`}>{st.label}</small>})()}</div>
             <Button variant="secondary" onClick={()=>navigate(`/app/athlete?athlete=${athlete.athlete_user_id}`)}>Abrir</Button>
           </div>)}</div>
         : <Empty title="Nenhum aluno ativo" text="Aceite um vínculo para iniciar o acompanhamento."/>}
