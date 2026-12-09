@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Field, Shell } from "../components";
-import { get, post } from "../lib/api";
+import { api, get, post, put } from "../lib/api";
 import { navigate } from "../lib/router";
 
 const GOALS=["Ganhar músculo","Perder gordura","Ficar mais forte","Melhorar condicionamento","Correr melhor","Performance esportiva","Saúde e disposição","Mobilidade"];
@@ -14,30 +14,75 @@ const SCREENING=[
   ["otherReason","Existe outro motivo pelo qual o aumento da intensidade deva ser discutido antes?"]
 ] as const;
 
+const COMPOSITION_METHODS=[
+  ["US_NAVY","Método da Marinha"],
+  ["SKINFOLD_3","Dobras cutâneas • 3 pontos"],
+  ["SKINFOLD_7","Dobras cutâneas • 7 pontos"],
+  ["BIOIMPEDANCE","Bioimpedância"],
+  ["MANUAL","Percentual informado pelo profissional"]
+] as const;
+
+const SKINFOLD_LABELS:Record<string,string>={
+  chest:"Peitoral",
+  midaxillary:"Axilar média",
+  triceps:"Tríceps",
+  subscapular:"Subescapular",
+  abdomen:"Abdominal",
+  suprailiac:"Suprailíaca",
+  thigh:"Coxa"
+};
+
+const SLEEP_HOURS=["Durmo menos de 6 horas","Durmo de 6 a 7 horas","Durmo de 7 a 8 horas","Durmo mais de 8 horas"];
+const SLEEP_QUALITY=["Acordo descansado","Acordo cansado","Não durmo direito","Acordo várias vezes à noite"];
+function readRecovery(value:string){
+ const lines=value.split("\n");
+ const hours=lines.find(l=>l.startsWith("Horas de sono: "))?.slice(15)||"";
+ const quality=(lines.find(l=>l.startsWith("Qualidade do sono: "))?.slice(19)||"").split(" • ").filter(x=>SLEEP_QUALITY.includes(x));
+ const notes=lines.filter(l=>!l.startsWith("Horas de sono: ")&&!l.startsWith("Qualidade do sono: ")).join("\n");
+ return {hours,quality,notes};
+}
+function writeRecovery(hours:string,quality:string[],notes:string){return [hours?`Horas de sono: ${hours}`:"",quality.length?`Qualidade do sono: ${quality.join(" • ")}`:"",notes].filter(Boolean).join("\n")}
 const emptyForm={
-  referenceSex:"male",weightKg:"",heightCm:"",neckCm:"",abdomenCm:"",waistCm:"",hipCm:"",
+  compositionMethod:"US_NAVY",referenceSex:"male",weightKg:"",heightCm:"",neckCm:"",abdomenCm:"",waistCm:"",hipCm:"",
+  measuredBodyFatPct:"",skinfolds:{chest:"",midaxillary:"",triceps:"",subscapular:"",abdomen:"",suprailiac:"",thigh:""},
   bodyFatGoalPct:"",pain:"",health:"",trainingHistory:"",experienceTime:"",breakTime:"",recovery:"",objectiveText:""
 };
 
 export function AssessmentPage(){
+  const params=new URLSearchParams(window.location.search);
+  const athleteId=params.get("athlete");
+  const intakeId=params.get("intake");
+  const [review,setReview]=useState(false);
+  const recordId=params.get("record");
+  const [viewOnly,setViewOnly]=useState(!!recordId);
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
   const [history,setHistory]=useState<any[]>([]);
   const [step,setStep]=useState(0);
   const [goals,setGoals]=useState<string[]>([]);
   const [message,setMessage]=useState("");
+  useEffect(()=>{if(message)document.getElementById("assessment-feedback")?.scrollIntoView({block:"center",behavior:"smooth"})},[message]);
   const [screening,setScreening]=useState<Record<string,"yes"|"no">>({});
+  const [screeningDetails,setScreeningDetails]=useState<Record<string,string>>({});
+  const [screeningEditing,setScreeningEditing]=useState<Record<string,boolean>>({});
   const [form,setForm]=useState<any>(emptyForm);
   const hydrated=useRef(false);
 
-  useEffect(()=>{get("/api/assessments").then((x:any)=>setHistory(x.assessments||[]))},[]);
-  const previous=history.at(-1);
-  const reassessment=!!previous;
+  useEffect(()=>{
+    if(!athleteId)return;
+    get(`/api/assessments?athleteUserId=${encodeURIComponent(athleteId)}`).then((x:any)=>setHistory(x.assessments||[])).catch(e=>setMessage(e.message)).finally(()=>setLoading(false));
+  },[athleteId]);
+  const previous=recordId?history.find(x=>x.id===recordId):history.at(-1);
+  const reassessment=recordId?previous?.assessment_type==="REASSESSMENT":!!previous;
   const bodyOnlyPrevious=previous?.assessment_scope==="BODY_COMPOSITION_ONLY";
   const update=(k:string,v:any)=>setForm((f:any)=>({...f,[k]:v}));
+  const updateSkinfold=(k:string,v:string)=>setForm((f:any)=>({...f,skinfolds:{...f.skinfolds,[k]:v.replace(",",".")}}));
 
   useEffect(()=>{
-    if(!previous || hydrated.current)return;
+    if(!previous || hydrated.current||intakeId)return;
     hydrated.current=true;
     setForm({
+      compositionMethod:previous.answers?.compositionMethod||"US_NAVY",
       referenceSex:previous.reference_sex||"male",
       weightKg:previous.weight_kg??"",
       heightCm:previous.height_cm??"",
@@ -45,6 +90,8 @@ export function AssessmentPage(){
       abdomenCm:previous.abdomen_cm??"",
       waistCm:previous.waist_cm??"",
       hipCm:previous.hip_cm??"",
+      measuredBodyFatPct:previous.answers?.measuredBodyFatPct??"",
+      skinfolds:{...emptyForm.skinfolds,...(previous.answers?.skinfolds||{})},
       bodyFatGoalPct:previous.body_fat_goal_pct??"",
       pain:previous.answers?.pain||"",
       health:previous.answers?.health||"",
@@ -55,7 +102,9 @@ export function AssessmentPage(){
       objectiveText:previous.answers?.objectiveText||""
     });
     setGoals(previous.goals||[]);
-    setScreening({});
+    setScreening(recordId?(previous.answers?.screening||{}):{});
+    setScreeningDetails(recordId?(previous.answers?.screeningDetails||{}):{});
+    setScreeningEditing({});
   },[previous]);
 
   const prior=useMemo(()=>({
@@ -66,71 +115,159 @@ export function AssessmentPage(){
     breakTime:previous?.answers?.breakTime||""
   }),[previous]);
 
+  function validate(index:number){
+    if(index===0){
+      if(!String(form.pain).trim()||!String(form.health).trim()||!form.trainingHistory||!form.experienceTime||SCREENING.some(([k])=>!["yes","no"].includes(screening[k])))return "Preencha dores, saúde, histórico e experiência e responda todas as perguntas de triagem. Se não houver alterações, informe nenhuma.";
+      if(SCREENING.some(([k])=>screening[k]==="yes"&&!String(screeningDetails[k]||"").trim()))return "Descreva cada resposta \"Sim\" da triagem no campo logo abaixo da pergunta.";
+      if(SCREENING.some(([k])=>screening[k]==="yes"&&screeningEditing[k]))return "Toque em \"Salvar\" na descrição da triagem antes de continuar.";
+    }
+    if(index===1&&!goals.length&&!String(form.objectiveText).trim())return "Informe pelo menos um objetivo.";
+    if(index===2){
+      const positive=(v:any)=>Number.isFinite(Number(v))&&Number(v)>0;
+      if(!positive(form.weightKg)||!positive(form.heightCm))return "Informe peso e altura válidos.";
+      const keys=form.compositionMethod==="SKINFOLD_7"?Object.keys(emptyForm.skinfolds):form.compositionMethod==="SKINFOLD_3"?(form.referenceSex==="male"?["chest","abdomen","thigh"]:["triceps","suprailiac","thigh"]):[];
+      if(keys.some(k=>!positive(form.skinfolds[k])))return "Preencha todas as dobras do protocolo.";
+      if(form.compositionMethod==="US_NAVY"&&!(positive(form.neckCm)&&(form.referenceSex==="male"?positive(form.abdomenCm):positive(form.waistCm)&&positive(form.hipCm))))return "Preencha todas as medidas do protocolo.";
+      if(["BIOIMPEDANCE","MANUAL"].includes(form.compositionMethod)&&(!positive(form.measuredBodyFatPct)||Number(form.measuredBodyFatPct)>70))return "Informe um percentual de gordura válido.";
+    }
+    return "";
+  }
+  function next(){const issue=viewOnly?"":validate(step);setMessage(issue);if(!issue)setStep(v=>v+1)}
   async function save(){
+    if(busy||viewOnly)return;
+    for(let i=0;i<3;i++){const issue=validate(i);if(issue){setReview(false);setStep(i);setMessage(issue);return}}
+    setBusy(true);
     try{
       const wasReassessment=reassessment;
-      const data=await post<any>("/api/assessments",{
+      if(!athleteId){setMessage("Selecione um aluno antes de registrar a avaliação.");return}
+      const payload={
+        athleteUserId:athleteId,
+        ...(intakeId?{intakeRequestId:intakeId}:{}),
         assessmentType:wasReassessment?"REASSESSMENT":"INITIAL",
-        previousAssessmentId:previous?.id,
+        previousAssessmentId:recordId?previous?.previous_assessment_id:previous?.id,
+        compositionMethod:form.compositionMethod,
         referenceSex:form.referenceSex,
         weightKg:form.weightKg,heightCm:form.heightCm,neckCm:form.neckCm,
         abdomenCm:form.abdomenCm,waistCm:form.waistCm,hipCm:form.hipCm,
+        measuredBodyFatPct:form.measuredBodyFatPct,
+        skinfolds:Object.fromEntries(Object.entries(form.skinfolds||{}).map(([key,value])=>[key,Number(value)||null])),
         bodyFatGoalPct:form.bodyFatGoalPct,
         answers:{
           pain:form.pain,health:form.health,trainingHistory:form.trainingHistory,
           experienceTime:form.experienceTime,breakTime:form.breakTime,screening,
+          screeningDetails:Object.fromEntries(SCREENING.filter(([k])=>screening[k]==="yes").map(([k])=>[k,String(screeningDetails[k]||"").trim()])),
           recovery:form.recovery,objectiveText:form.objectiveText
         },
         goals
-      });
+      };
+      const data=recordId?await put<any>(`/api/assessments/${encodeURIComponent(recordId)}`,payload):await post<any>("/api/assessments",payload);
       setMessage(data.composition?`Avaliação salva. Gordura corporal estimada: ${data.composition.bodyFatPct}%`:"Avaliação salva.");
-      if(wasReassessment) navigate("/app/evolution");
-      else navigate("/app");
-    }catch(err){setMessage((err as Error).message)}
+      navigate(intakeId?"/app":`/app/athlete?athlete=${encodeURIComponent(athleteId)}`);
+    }catch(err){setMessage((err as Error).message)}finally{setBusy(false)}
   }
 
-  return <Shell title={reassessment?"Reavaliação":"Avaliação inicial"}><div className="stack">
-    <div><div className="eyebrow">{reassessment?"REAVALIAÇÃO":"AVALIAÇÃO INICIAL"}</div><h1>{reassessment?"Atualize seu ponto atual":"Vamos conhecer seu ponto de partida"}</h1><p className="muted">{reassessment?"Os dados que existem no seu histórico foram trazidos como referência. O que nunca foi registrado antes continua em branco para você preencher agora.":"Preencha o que souber. Ao concluir, você volta para a Home e segue para a rotina esportiva."}</p></div>
+  if(!athleteId)return <Shell title="Avaliação"><Card><div className="eyebrow">WORKSPACE PROFISSIONAL</div><h2>Selecione um aluno</h2><p className="muted">A anamnese e a avaliação são registradas pelo Personal dentro do perfil do aluno.</p><Button onClick={()=>navigate("/app/trainer")}>Abrir meus alunos</Button></Card></Shell>;
+
+  if(loading)return <Shell title=""><div className="skeleton tall"/></Shell>;
+  if(recordId&&!previous)return <Shell title=""><Card><p>{message||"Avaliação não encontrada."}</p><Button onClick={()=>navigate(`/app/athlete?athlete=${encodeURIComponent(athleteId)}`)}>Voltar ao aluno</Button></Card></Shell>;
+  return <Shell title={reassessment?"Reavaliação do aluno":"Avaliação do aluno"}><div className="stack intake-assessment">
+    <div><div className="eyebrow">ANAMNESE E AVALIAÇÃO</div><h1>{recordId?(viewOnly?"Visualizar avaliação":"Editar avaliação"):intakeId?"Sua avaliação":reassessment?"Reavaliar aluno":"Avaliação inicial"}</h1></div>
 
     {reassessment&&previous&&<Card>
       <div className="eyebrow">{bodyOnlyPrevious?"AVALIAÇÃO CORPORAL INICIAL":"ÚLTIMA AVALIAÇÃO"}</div>
       <h2>{bodyOnlyPrevious?"Seu primeiro registro corporal":"Referência anterior"}</h2>
-      {bodyOnlyPrevious&&<p className="muted">Essa avaliação antiga teve apenas dados corporais e cálculo pelo método da Marinha. Não houve preenchimento de anamnese, triagem de saúde ou histórico esportivo.</p>}
       <div className="mini-metrics">
         <span><small>Data</small><strong>{formatAssessmentDate(previous.assessment_date)}</strong></span>
         <span><small>Peso</small><strong>{previous.weight_kg!=null?`${formatMetric(previous.weight_kg)} kg`:"—"}</strong></span>
         <span><small>Gordura corporal</small><strong>{previous.body_fat_pct!=null?`${formatMetric(previous.body_fat_pct)}%`:"—"}</strong></span>
-        <span><small>Massa sem gordura</small><strong>{previous.estimated_fat_free_mass_kg!=null?`${formatMetric(previous.estimated_fat_free_mass_kg)} kg`:"—"}</strong></span>
+        <span><small>Massa magra</small><strong>{previous.estimated_fat_free_mass_kg!=null?`${formatMetric(previous.estimated_fat_free_mass_kg)} kg`:"—"}</strong></span>
       </div>
       {previous.answers?.bodyFatGoalRange&&<div className="previous-box"><small>Meta registrada na época</small><strong>{previous.answers.bodyFatGoalRange}</strong></div>}
-      {bodyOnlyPrevious&&<div className="info-box">Pescoço e abdômen/cintura não estavam disponíveis na fonte preservada. Por isso esses campos não foram inventados e ficam em branco nesta reavaliação.</div>}
     </Card>}
 
     <div className="progress-steps">{[0,1,2].map(i=><span className={i<=step?"active":""} key={i}/>)}</div>
-    {message&&<div className="info-box">{message}</div>}
+    {review&&message&&<div id="assessment-feedback" className="error-box" role="alert">{message}</div>}
 
+    {recordId&&viewOnly&&<div className="actions"><Button variant="secondary" onClick={()=>setViewOnly(false)}>Editar avaliação</Button><Button variant="secondary" disabled={busy} onClick={async()=>{if(!window.confirm("Excluir definitivamente esta avaliação?"))return;setBusy(true);try{await api(`/api/assessments/${encodeURIComponent(recordId)}`,{method:"DELETE"});navigate(`/app/athlete?athlete=${encodeURIComponent(athleteId)}`)}catch(err){setMessage((err as Error).message)}finally{setBusy(false)}}}>Excluir avaliação</Button></div>}
+    {review&&<Card><h2>Revise antes de enviar</h2><p>As informações serão compartilhadas com seu Personal. Informe apenas medidas que você realmente possui.</p><p><strong>Saúde:</strong> {form.health} • {form.pain}</p><p><strong>Histórico:</strong> {form.trainingHistory} • {form.experienceTime} • {form.breakTime} • {form.recovery}</p>{SCREENING.map(([k,label])=><p key={k}>{label} <strong>{screening[k]==="yes"?"Sim":"Não"}</strong>{screening[k]==="yes"&&screeningDetails[k]&&<> — {screeningDetails[k]}</>}</p>)}<p><strong>Objetivos:</strong> {goals.join(", ")} {form.objectiveText}</p><p>Peso: {form.weightKg} kg • Altura: {form.heightCm} cm</p><p>Método: {COMPOSITION_METHODS.find(x=>x[0]===form.compositionMethod)?.[1]} • Referência: {form.referenceSex}</p><p>{[["Pescoço",form.neckCm],["Abdômen",form.abdomenCm],["Cintura",form.waistCm],["Quadril",form.hipCm],["Gordura %",form.measuredBodyFatPct],["Meta %",form.bodyFatGoalPct],...Object.entries(form.skinfolds).map(([k,v])=>[SKINFOLD_LABELS[k],v])].filter(x=>x[1]!=="").map(x=>`${x[0]}: ${x[1]}`).join(" • ")}</p><div className="actions"><Button variant="secondary" onClick={()=>{setReview(false);setStep(0)}}>Editar respostas</Button><Button disabled={busy} onClick={save}>Enviar avaliação</Button></div></Card>}
+    <fieldset hidden={review} className="assessment-readonly" disabled={viewOnly||busy}>
     {step===0&&<Card>
       <div className="eyebrow">1 • COMO VOCÊ ESTÁ?</div><h2>Saúde, cuidados e histórico de treino</h2>
       <div className="stack">
         {reassessment&&prior.pain&&<Previous label="Na avaliação anterior você informou" value={prior.pain}/>}<Field label="Dores, lesões ou limitações atuais"><textarea value={form.pain} onChange={e=>update("pain",e.target.value)} placeholder="Ex.: desconforto no Aquiles direito após corridas longas."/></Field>
         {reassessment&&prior.health&&<Previous label="Saúde e medicamentos anteriores" value={prior.health}/>}<Field label="Condição de saúde ou medicamento relevante para o treino"><textarea value={form.health} onChange={e=>update("health",e.target.value)} placeholder="Se não houver, escreva: nenhuma alteração relevante."/></Field>
-        <div><span className="field-label">Triagem antes de aumentar a intensidade</span><div className="screening-list">{SCREENING.map(([key,label])=>{const value=screening[key];const prev=previous?.answers?.screening?.[key];return <div className="screening-row" key={key}><div className="grow"><strong>{label}</strong>{reassessment&&(prev==="yes"||prev==="no")&&<small>Anterior: {prev==="yes"?"Sim":"Não"}</small>}</div><div className="yes-no"><button type="button" className={value==="no"?"active":""} onClick={()=>setScreening(v=>({...v,[key]:"no"}))}>Não</button><button type="button" className={value==="yes"?"active warning":""} onClick={()=>setScreening(v=>({...v,[key]:"yes"}))}>Sim</button></div></div>})}</div>{Object.values(screening).includes("yes")&&<div className="attention-box">Há pelo menos um ponto que merece atenção antes de aumentar a intensidade. Essa informação ficará destacada no acompanhamento.</div>}</div>
+        <div><span className="field-label">Triagem</span><div className="screening-list">{SCREENING.map(([key,label])=>{const value=screening[key];const prev=previous?.answers?.screening?.[key];return <div className="screening-row" key={key}><div className="grow"><strong>{label}</strong>{reassessment&&(prev==="yes"||prev==="no")&&<small>Anterior: {prev==="yes"?"Sim":"Não"}</small>}</div><div className="yes-no"><button type="button" className={value==="no"?"active":""} onClick={()=>setScreening(v=>({...v,[key]:"no"}))}>Não</button><button type="button" className={value==="yes"?"active warning":""} onClick={()=>{setScreening(v=>({...v,[key]:"yes"}));if(!String(screeningDetails[key]||"").trim())setScreeningEditing(v=>({...v,[key]:true}))}}>Sim</button></div>{value==="yes"&&<div className="screening-detail">{screeningEditing[key]||!String(screeningDetails[key]||"").trim()?<><label className="field"><span className="field-label">Conte um pouco mais</span><textarea maxLength={1000} value={screeningDetails[key]||""} placeholder="Ex.: o médico pediu para evitar carga alta no joelho direito." onChange={e=>setScreeningDetails(v=>({...v,[key]:e.target.value}))}/></label><Button type="button" disabled={!String(screeningDetails[key]||"").trim()} onClick={()=>setScreeningEditing(v=>({...v,[key]:false}))}>Salvar</Button></>:<div className="screening-detail-saved"><p>{screeningDetails[key]}</p><Button type="button" variant="secondary" onClick={()=>setScreeningEditing(v=>({...v,[key]:true}))}>Editar</Button></div>}</div>}</div>})}</div>{Object.values(screening).includes("yes")&&<div className="attention-box">Há pelo menos uma resposta que merece atenção do personal antes de aumentar a intensidade.</div>}</div>
         {reassessment&&prior.trainingHistory&&<Previous label="Continuidade anterior" value={prior.trainingHistory}/>}<Field label="Você está treinando atualmente?"><select value={form.trainingHistory} onChange={e=>update("trainingHistory",e.target.value)}><option value="">Selecione</option><option>Estou treinando regularmente</option><option>Treinei com algumas pausas</option><option>Fiquei um período sem treinar</option><option>Nunca treinei de forma estruturada</option></select></Field>
         {reassessment&&prior.experienceTime&&<Previous label="Experiência anterior" value={prior.experienceTime}/>}<Field label="Quanto tempo de experiência você tem com treino estruturado?"><select value={form.experienceTime} onChange={e=>update("experienceTime",e.target.value)}><option value="">Selecione</option><option>Nunca treinei</option><option>Menos de 6 meses</option><option>6 a 12 meses</option><option>1 a 2 anos</option><option>2 a 5 anos</option><option>Mais de 5 anos</option></select></Field>
         {reassessment&&prior.breakTime&&<Previous label="Tempo parado anterior" value={prior.breakTime}/>}<Field label="Se ficou parado, há quanto tempo?"><select value={form.breakTime} onChange={e=>update("breakTime",e.target.value)}><option value="">Não se aplica / estou treinando</option><option>Menos de 1 mês</option><option>1 a 3 meses</option><option>3 a 6 meses</option><option>6 a 12 meses</option><option>Mais de 1 ano</option></select></Field>
-        <Field label="Sono, energia e recuperação"><textarea value={form.recovery} onChange={e=>update("recovery",e.target.value)} placeholder="Conte apenas o que considerar importante para o treino."/></Field>
+        <section className="stack"><h3>Sono e recuperação</h3><span className="field-label">Quantas horas costuma dormir?</span><div className="chip-list">{SLEEP_HOURS.map(h=><button key={h} type="button" aria-pressed={readRecovery(form.recovery).hours===h} className={`chip-button ${readRecovery(form.recovery).hours===h?"active":""}`} onClick={()=>{const r=readRecovery(form.recovery);update("recovery",writeRecovery(h,r.quality,r.notes))}}>{h}</button>)}</div><span className="field-label">Como costuma acordar ou dormir? Selecione todas que se aplicam.</span><div className="chip-list">{SLEEP_QUALITY.map(q=><button key={q} type="button" aria-pressed={readRecovery(form.recovery).quality.includes(q)} className={`chip-button ${readRecovery(form.recovery).quality.includes(q)?"active":""}`} onClick={()=>{const r=readRecovery(form.recovery);update("recovery",writeRecovery(r.hours,r.quality.includes(q)?r.quality.filter(x=>x!==q):[...r.quality,q],r.notes))}}>{q}</button>)}</div><Field label="Observações sobre sono e recuperação (opcional)"><textarea value={readRecovery(form.recovery).notes} onChange={e=>{const r=readRecovery(form.recovery);update("recovery",writeRecovery(r.hours,r.quality,e.target.value))}} placeholder="Conte apenas o que considerar importante para o treino."/></Field></section>
       </div>
     </Card>}
 
     {step===1&&<Card><div className="eyebrow">2 • OBJETIVOS</div><h2>O que você quer conquistar?</h2><div className="chip-list">{GOALS.map(g=><button type="button" className={`chip-button ${goals.includes(g)?"active":""}`} onClick={()=>setGoals(v=>v.includes(g)?v.filter(x=>x!==g):[...v,g])} key={g}>{g}</button>)}</div><div className="top-space"><Field label="Algo mais específico?"><textarea value={form.objectiveText} onChange={e=>update("objectiveText",e.target.value)} placeholder="Ex.: quero completar 21 km e continuar ganhando massa muscular."/></Field></div></Card>}
+    {step===2&&<Card>
+      <div className="eyebrow">3 • COMPOSIÇÃO CORPORAL</div>
+      <h2>{reassessment?"Atualize as medidas":"Registre as medidas atuais"}</h2>
 
-    {step===2&&<Card><div className="eyebrow">3 • MEDIDAS</div><h2>{reassessment?"Confirme ou atualize suas medidas":"Registre suas medidas atuais"}</h2><p className="muted">As unidades permanecem visíveis e a estimativa usa as mesmas medidas em cada avaliação para permitir comparação.</p>
-      <Field label="Referência da equação"><select value={form.referenceSex} onChange={e=>update("referenceSex",e.target.value)}><option value="male">Masculino</option><option value="female">Feminino</option></select></Field>
-      <div className="form-grid top-space"><Measure label="Peso atual" unit="kg" value={form.weightKg} prior={previous?.weight_kg} placeholder="Ex.: 77,2" onChange={(v:string)=>update("weightKg",v)}/><Measure label="Altura" unit="cm" value={form.heightCm} prior={previous?.height_cm} placeholder="Ex.: 175" onChange={(v:string)=>update("heightCm",v)}/><Measure label="Circunferência do pescoço" unit="cm" value={form.neckCm} prior={previous?.neck_cm} placeholder="Ex.: 37,8" onChange={(v:string)=>update("neckCm",v)}/>{form.referenceSex==="male"?<Measure label="Circunferência abdominal" unit="cm" value={form.abdomenCm} prior={previous?.abdomen_cm} placeholder="Ex.: 81,8" onChange={(v:string)=>update("abdomenCm",v)}/>:<><Measure label="Circunferência da cintura" unit="cm" value={form.waistCm} prior={previous?.waist_cm} placeholder="Ex.: 72,0" onChange={(v:string)=>update("waistCm",v)}/><Measure label="Circunferência do quadril" unit="cm" value={form.hipCm} prior={previous?.hip_cm} placeholder="Ex.: 98,0" onChange={(v:string)=>update("hipCm",v)}/></>}<Measure label="Meta de gordura corporal" unit="%" value={form.bodyFatGoalPct} prior={previous?.body_fat_goal_pct} placeholder="Ex.: 10" onChange={(v:string)=>update("bodyFatGoalPct",v)}/></div>
-      {previous&&<div className="mini-metrics"><span>Anterior: <strong>{previous.body_fat_pct??"—"}%</strong> gordura estimada</span><span><strong>{previous.estimated_fat_free_mass_kg??"—"} kg</strong> massa sem gordura estimada</span></div>}
+      <Field label="Método de avaliação">
+        <select value={form.compositionMethod} onChange={e=>update("compositionMethod",e.target.value)}>
+          {COMPOSITION_METHODS.map(([value,label])=><option key={value} value={value}>{intakeId&&value==="MANUAL"?"Percentual medido e informado":label}</option>)}
+        </select>
+      </Field>
+
+      <div className="form-grid top-space">
+        <Measure label="Peso atual" unit="kg" value={form.weightKg} prior={previous?.weight_kg} placeholder="Ex.: 70,0" onChange={(v:string)=>update("weightKg",v)}/>
+        <Measure label="Altura" unit="cm" value={form.heightCm} prior={previous?.height_cm} placeholder="Ex.: 175" onChange={(v:string)=>update("heightCm",v)}/>
+      </div>
+
+      {(form.compositionMethod==="US_NAVY"||form.compositionMethod.startsWith("SKINFOLD"))&&
+        <Field label="Referência do protocolo">
+          <select value={form.referenceSex} onChange={e=>update("referenceSex",e.target.value)}>
+            <option value="male">Masculino</option>
+            <option value="female">Feminino</option>
+          </select>
+        </Field>}
+
+      {form.compositionMethod==="US_NAVY"&&<div className="form-grid top-space">
+        <Measure label="Pescoço" unit="cm" value={form.neckCm} prior={previous?.neck_cm} placeholder="Ex.: 37,0" onChange={(v:string)=>update("neckCm",v)}/>
+        {form.referenceSex==="male"
+          ? <Measure label="Abdômen" unit="cm" value={form.abdomenCm} prior={previous?.abdomen_cm} placeholder="Ex.: 78,0" onChange={(v:string)=>update("abdomenCm",v)}/>
+          : <>
+              <Measure label="Cintura" unit="cm" value={form.waistCm} prior={previous?.waist_cm} placeholder="Ex.: 72,0" onChange={(v:string)=>update("waistCm",v)}/>
+              <Measure label="Quadril" unit="cm" value={form.hipCm} prior={previous?.hip_cm} placeholder="Ex.: 98,0" onChange={(v:string)=>update("hipCm",v)}/>
+            </>}
+      </div>}
+
+      {form.compositionMethod==="SKINFOLD_3"&&<div className="skinfold-grid top-space">
+        {(form.referenceSex==="male"?["chest","abdomen","thigh"]:["triceps","suprailiac","thigh"]).map(key=>
+          <Measure key={key} label={SKINFOLD_LABELS[key]} unit="mm" value={form.skinfolds[key]} placeholder="Ex.: 12" onChange={(v:string)=>updateSkinfold(key,v)}/>
+        )}
+      </div>}
+
+      {form.compositionMethod==="SKINFOLD_7"&&<div className="skinfold-grid top-space">
+        {["chest","midaxillary","triceps","subscapular","abdomen","suprailiac","thigh"].map(key=>
+          <Measure key={key} label={SKINFOLD_LABELS[key]} unit="mm" value={form.skinfolds[key]} placeholder="Ex.: 12" onChange={(v:string)=>updateSkinfold(key,v)}/>
+        )}
+      </div>}
+
+      {(form.compositionMethod==="BIOIMPEDANCE"||form.compositionMethod==="MANUAL")&&
+        <div className="top-space">
+          <Measure label="Gordura corporal informada" unit="%" value={form.measuredBodyFatPct} placeholder="Ex.: 14,2" onChange={(v:string)=>update("measuredBodyFatPct",v)}/>
+        </div>}
+
+      <div className="top-space">
+        <Measure label="Meta de gordura corporal" unit="%" value={form.bodyFatGoalPct} prior={previous?.body_fat_goal_pct} placeholder="Ex.: 10" onChange={(v:string)=>update("bodyFatGoalPct",v)}/>
+      </div>
+
+      {previous&&<div className="mini-metrics">
+        <span><small>Gordura anterior</small><strong>{previous.body_fat_pct??"—"}%</strong></span>
+        <span><small>Massa magra anterior</small><strong>{previous.estimated_fat_free_mass_kg??"—"} kg</strong></span>
+      </div>}
     </Card>}
 
-    <div className="actions"><Button variant="secondary" disabled={step===0} onClick={()=>setStep(s=>s-1)}>Voltar</Button>{step===2?<Button onClick={save}>{reassessment?"Salvar reavaliação":"Concluir avaliação"}</Button>:<Button onClick={()=>setStep(s=>s+1)}>Continuar</Button>}</div>
+    </fieldset>
+    {!review&&message&&<div id="assessment-feedback" className="error-box" role="alert">{message}</div>}
+    {!review&&<div className="actions"><Button variant="secondary" disabled={step===0||busy} onClick={()=>setStep(s=>s-1)}>Voltar</Button>{step===2?(viewOnly?<Button onClick={()=>navigate(`/app/athlete?athlete=${encodeURIComponent(athleteId)}`)}>Voltar ao aluno</Button>:<Button disabled={busy} onClick={()=>{if(intakeId){const issue=validate(2);setMessage(issue);if(!issue)setReview(true)}else void save()}}>{busy?"Salvando…":intakeId?"Revisar avaliação":recordId?"Salvar alterações":reassessment?"Salvar reavaliação":"Concluir avaliação"}</Button>):<Button disabled={busy} onClick={next}>Continuar</Button>}</div>}
   </div></Shell>;
 }
 

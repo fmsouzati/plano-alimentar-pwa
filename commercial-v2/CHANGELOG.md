@@ -1,3 +1,26 @@
+## 0.32.1
+
+- Sono e recuperação: seleção de duração e múltiplas percepções na rotina e na anamnese, preservando observações e registros anteriores.
+
+## 0.32.0
+
+- Confirmação de envio de avaliação e rotina, com opção presencial.
+- Rotina semanal com escolhas de disponibilidade, refeições, sono, trabalho e atividades, revisão e identificação de autoria.
+- Destaque de solicitações pendentes e ajustes de espaçamento na anamnese, perfil e navegação.
+
+## 0.31.0
+
+- Solicitações remotas de avaliação e rotina com revisão pelo atleta, vinculadas à relação ativa.
+- Montagem manual de ciclo sem IA; rascunhos separados da publicação.
+- Ajustes de marca, fotos, segurança e navegação.
+- Migração 0011_remote_intake.sql.
+
+## 0.30.0 — Iteração 30
+
+- Marca Duke Personal, ajustes de avatar e apresentação editável.
+- Anamnese e composição obrigatórias no cliente e no servidor; visualização, edição e exclusão de avaliações profissionais.
+- Rotina manual sem gravação ou interpretação IA; acesso à ficha após salvar.
+
 # Changelog
 
 ## 0.1.0 — 2026-12-02
@@ -95,3 +118,198 @@
 - guia flexível 80/20 funcional;
 - notificações locais de refeição/hidratação com as regras da PWA original;
 - ciclo alimentar original preservado como concluído, mantendo o plano-base ativo.
+
+## 0.11.0 — 2026-12-03
+- botão de mostrar/ocultar senha no login e cadastro;
+- fluxo de solicitação de recuperação de senha;
+- redefinição por link de uso único com expiração de 30 minutos;
+- Admin Master pode liberar e copiar o link de recuperação no painel;
+- sessões abertas são encerradas após redefinição da senha;
+- botão “Compartilhar app” usa o compartilhamento nativo do celular;
+- metadados Open Graph/Twitter passam a identificar o app como “Atleta”;
+- título do navegador atualizado para “Atleta | Treino e Evolução”.
+
+## 0.12.0 — 2026-12-03
+- cadastro mobile passa a usar divulgação progressiva: primeiro escolhe atleta ou treinador, depois o formulário aparece;
+- tela de treino ganha estado de carregamento e deixa de piscar o onboarding antes de abrir o plano já existente;
+- ciclo pessoal passa a ser apresentado como `Projeto Meia Maratona • 21,1 km`;
+- login/cadastro ganham ação `Instalar app`;
+- Home do atleta ganha atalho de instalação;
+- iPhone recebe instrução para Safari → Compartilhar → Adicionar à Tela de Início;
+- navegadores compatíveis usam o prompt nativo de instalação quando disponível.
+
+## 0.13.0 — 2026-12-03
+- padronização de largura e safe area no iPhone/PWA;
+- Semana, Musculação, Corrida e Funcional passam a usar a mesma escala visual mobile;
+- calendário semanal exibe os sete dias sem estourar a lateral;
+- seletores de sessão deixam de usar cards largos com recorte à direita;
+- tabela de musculação vira uma lista mobile legível, sem largura mínima de desktop;
+- timer, métricas de corrida e detalhes funcionais ficam mais compactos;
+- barra inferior fica menor e ocupa menos área útil;
+- alimentação recebe cabeçalho, lembretes, indicadores e dias da semana mais compactos;
+- carregamento de Treino passa a usar uma transição curta `Abrindo seu treino…`.
+
+## 0.14.0 — 2026-12-03
+- cabeçalho do treino remove texto de importação e mantém o nome da meia maratona em uma linha no mobile;
+- card do ciclo passa a mostrar uma única vez a fase da semana;
+- abas Semana/Musculação/Corrida ficam alinhadas e reutilizam o mesmo espaçamento;
+- calendário semanal volta a ser horizontal e arrastável;
+- seletores de sessão de Musculação, Corrida e outras modalidades passam a usar a mesma faixa compacta;
+- cards de corrida deixam de ocupar altura excessiva;
+- descrição longa do Full Body é removida da execução da musculação;
+- timer de descanso passa a seguir o padrão visual compacto da PWA pessoal, com duas linhas de três botões;
+- remoção de exercício passa a exigir confirmação antes de persistir;
+- botão de exclusão ganha alvo visual mais seguro no celular.
+
+## 0.15.0 — 2026-12-04
+- atleta passa a consumir/execução; avaliação, rotina e prescrição viram autoria exclusiva do profissional responsável;
+- backend bloqueia escrita esportiva pelo próprio atleta, inclusive por chamada direta à API;
+- workspace do Personal ganha ações claras de Avaliar, Rotina e Treino por aluno;
+- vínculo pendente permanece somente leitura;
+- Home do atleta deixa de pedir preenchimento de anamnese/rotina/plano e passa a aguardar prescrição profissional;
+- rodapé do atleta reduzido para Início, Treino e Alimentação; rodapé profissional separado;
+- seta de voltar adicionada globalmente nas telas internas;
+- treino do atleta é redesenhado com base na PWA pessoal: abas simples, corrida colorida, protocolo pré-corrida, monitoramento de carga, timer e ficha Full Body enxutos;
+- atleta pode reordenar/remover exercício somente da sessão específica; exclusão exige confirmação;
+- inclusão de exercício fica reservada ao profissional;
+- áudio da rotina tenta SpeechRecognition nativo e mantém fallback para transcrição via backend;
+- provider mock deixa de inserir texto de desenvolvimento como se fosse transcrição;
+- documentação preparada para futuro domínio de Nutricionista.
+
+## 0.16.0 — 2026-12-04
+- cabeçalho semanal, abas, seletor de Full Body, timer e ficha passam a usar a mesma largura útil;
+- abas Semana / Full Body / Corrida distribuem espaço igualmente;
+- Full Body A/B/C passam a ocupar colunas proporcionais;
+- timer deixa de ter largura máxima própria e acompanha a ficha;
+- modo Editar ficha ganha puxador maior e explícito para reordenação tipo playlist;
+- reordenação é visual durante o arraste e persiste apenas ao soltar, reduzindo salvamentos repetidos.
+
+## 0.17.0 — 2026-12-04
+- corrige overflow horizontal global que permitia arrastar o PWA para uma faixa branca à direita;
+- `.page` passa a rolar somente no eixo vertical;
+- calendários e seletores horizontais continuam com rolagem própria;
+- remove a barra de rolagem interna visível no web sem desativar scroll por mouse/touch;
+- adiciona contenção de largura para Home, Treino, Alimentação e demais telas.
+
+## 0.19.1 — 2026-12-05
+- Iteração 19 consolidada em um único pacote para a tela de Treino;
+- `Editar ficha` vira botão visual real;
+- modo de edição alterna para `✓ Concluir edição`;
+- puxadores e exclusão aparecem somente durante a edição;
+- exclusão continua exigindo confirmação;
+- até quatro abas principais ocupam a mesma linha com largura proporcional;
+- cinco ou mais abas passam a usar faixa horizontal rolável sem quebrar o layout.
+
+## 0.20.0 — 2026-12-05
+- categoria principal `Full Body` passa a ser exibida como `Musculação`;
+- ficha pronta usa três colunas úteis e dá prioridade real ao nome do exercício;
+- modo de edição mantém grip e exclusão sem afetar o layout de leitura;
+- botão `Editar ficha / Concluir edição` é movido para o cabeçalho do treino;
+- timer ganha margem de segurança para valores positivos e negativos;
+- controles do timer ficam mais compactos e deslocados para a direita;
+- padrão é genérico para atletas com Treino A/B/C/D/E ou outras divisões de musculação.
+
+## 0.21.0 — 2026-12-05
+- timer passa a ser isolado por sessão de treino; trocar A/B/C não reutiliza o estado visual da sessão anterior;
+- alimentação do dia atual prioriza o evento em andamento;
+- eventos encerrados deixam de aparecer na linha do tempo operacional do dia;
+- após o evento atual, aparecem apenas refeições e hidratações futuras;
+- dias diferentes de hoje continuam exibindo a programação completa;
+- Evolução volta ao rodapé do atleta com acesso direto ao histórico e gráficos;
+- regra temporal de alimentação passa a ser padrão reutilizável para outros atletas.
+
+## 0.22.0 — 2026-12-05
+- avatar do topo ganha menu com Perfil e Sair;
+- Perfil ganha ação explícita de logout e retorno ao login;
+- foto salva no perfil passa a atualizar também `users.photo_url`, garantindo persistência no avatar após refresh/login;
+- Evolução fica mais enxuta, sem textos redundantes;
+- métricas disponíveis passam a ser Massa magra, Massa de gordura e Peso;
+- `Massa sem gordura` passa a ser apresentada como `Massa magra`;
+- Personal/Admin podem abrir a mesma Evolução do aluno pelo workspace;
+- workspace do Personal ganha ação `Evolução`.
+
+## 0.23.0 — 2026-12-05
+- tela de login reorganizada para a primeira demonstração do produto;
+- marca `ATLETA` deixa de ser fixa e passa a fazer parte do mesmo bloco responsivo do card;
+- elimina colisão entre nome do aplicativo e formulário em telas menores;
+- campos, recuperação de senha, entrada, criação de conta, instalação e compartilhamento ganham hierarquia visual própria;
+- login respeita safe area e viewport mobile sem overflow.
+
+## 0.24.0 — 2026-12-05
+- cadastro ganha botão explícito `Voltar para o login`;
+- data de nascimento passa a aceitar digitação com máscara DD/MM/AAAA;
+- data digitada é validada e normalizada antes do envio ao backend;
+- Cidade e UF deixam de sugerir Belo Horizonte/MG como padrão;
+- Personal recém-cadastrado passa a entrar pela Home profissional, não pelo Perfil;
+- `Prescrever` mostra pré-requisito de vínculo quando não existe aluno ativo;
+- solicitações pendentes continuam visíveis mesmo no fluxo de prescrição;
+- salvamento do perfil profissional ganha confirmação flutuante visível na posição atual da tela;
+- instalação PWA ganha orientação específica para iPhone, Android, Chrome desktop e Edge.
+
+### Complemento — diretório e vínculo
+- diretório do atleta ganha CTA direto `Solicitar acompanhamento`;
+- perfil público do Personal é centralizado e passa a exibir experiência, atendimento, região, formação, instituição, modalidades e CREF;
+- busca por nome tolera correspondência pelo início do nome para reduzir erro de digitação;
+- solicitação gera notificação para o Personal;
+- enquanto a solicitação está pendente, o Personal consegue revisar avaliação, rotina, treino atual e evolução em modo leitura;
+- após aceitar, o mesmo workspace libera Avaliar/Reavaliar, Rotina e Treino.
+
+## 0.25.0 — 2026-12-05
+- perfil público do Personal passa a ocupar a tela inteira;
+- perfil ganha botão de fechar/voltar no topo;
+- CTA `Solicitar acompanhamento` fica fixo e sempre visível no rodapé da tela do perfil;
+- lista de Personais também ganha CTA direto `Quero este Personal`;
+- após solicitar, o estado muda para `Solicitação enviada`;
+- fluxo Atleta → Personal fica concluído sem depender de descobrir ações escondidas no modal.
+
+## 0.26.0 — 2026-12-05
+- card `Acompanhamento` do atleta passa a abrir diretamente o perfil do Personal já escolhido;
+- a rota `/app/directory?trainer=<id>` abre o perfil do profissional automaticamente em tela cheia;
+- vínculo `PENDING` passa a ser apresentado como `Solicitação em análise`;
+- botão do acompanhamento pendente passa a ser `Ver solicitação`;
+- perfil sem vínculo mantém o CTA `Solicitar acompanhamento`;
+- o atleta não precisa voltar ao diretório nem refazer a busca depois de escolher um Personal.
+
+## 0.27.0 — 2026-12-05
+- aceite de vínculo no workspace `Revisar` ganha estado de processamento e atualização forçada após sucesso;
+- recusa de solicitação exige confirmação para evitar toque acidental;
+- atleta recebe aviso na Home quando o Personal aceita ou recusa o acompanhamento;
+- reavaliação remove textos redundantes do primeiro registro importado;
+- `Massa sem gordura` é apresentada como `Massa magra`;
+- composição corporal passa a permitir Método da Marinha, Dobras cutâneas 3 pontos, Dobras cutâneas 7 pontos, Bioimpedância e percentual informado;
+- protocolos de dobras cutâneas usam Jackson-Pollock + equação de Siri;
+- rotina continua versionada e ganha histórico com restauração de versão anterior;
+- treino ganha histórico de versões com restauração para revisão antes de liberar;
+- Evolução passa a usar gráfico de barras;
+- lembrete diário de treino é disparado no período da manhã quando o PWA está ativo e abre a sessão correta;
+- notificações de alimentação e treino passam a carregar rota de destino para abrir o app na tela correspondente;
+- Service Worker passa a tratar clique em notificações.
+
+
+## 0.28.0 — 2026-12-07
+- rodapé do Personal reduzido a Início, Alunos e Perfil, sem remover a prescrição do workspace;
+- perfil do Personal com foto e nome centralizados, vitrine em modo leitura e edição sob demanda;
+- atualização de foto independente da ficha profissional, sincronizada entre conta, perfil profissional e perfil de atleta;
+- seção de sessão redundante removida do perfil do Personal;
+- segurança e privacidade exibem os formulários após ação explícita, mantendo validação de senha e confirmação de exclusão.
+
+## 0.29.0 — 2026-12-07
+- Home do atleta: foto do Personal abre perfil; quatro atalhos; navegação inferior simplificada.
+- Perfis: foto central com menu de visualização/edição; segurança e privacidade recolhidas; avatar circular e títulos redundantes removidos.
+- API: foto do atleta independente da ficha; foto do Personal no dashboard.
+
+## 0.30.0 — 2026-12-09
+Ajustes do teste com aluna no preenchimento da rotina (solicitação do Personal):
+- tela da rotina mostra que é a `Solicitação de avaliação do seu Personal` e um indicador de 3 etapas (Informações gerais, Sua semana, Revisar e enviar);
+- `Ciclo desejado` passa a se chamar `Por quanto tempo você quer seguir este treino?`, com explicação e duração em meses;
+- `Estrutura disponível` vira opções de toque (academia completa, academia básica/de prédio, em casa com ou sem equipamentos, ao ar livre), com mais de uma escolha;
+- `Preferências esportivas` vira lista de modalidades para selecionar;
+- campo `Cargo / ocupação` removido da rotina (a jornada de trabalho continua por dia);
+- informações gerais são salvas primeiro (`Salvar e continuar`) e ficam resumidas com botão `Editar`;
+- cada dia mantém disponibilidade para treino, jornada de trabalho e atividades; alimentação e sono saíram da rotina (sono já é perguntado na anamnese);
+- características do trabalho ficaram opcionais;
+- `Confirmar dia` virou `Salvar <dia>`; depois de salvar, aparece o botão `Copiar para todos os outros dias`, e qualquer dia pode ser ajustado depois;
+- cabeçalho de cada dia mostra `✓ Preenchido` com o resumo do dia, no lugar do contador `0 atividades`; barra `X de 7 dias preenchidos`;
+- `Revisar rotina` aparece assim que os 7 dias estão preenchidos;
+- API `/api/intake/:id/routine` não exige mais `work`, `food` e `sleep`; respostas antigas que tinham esses campos continuam sendo exibidas ao Personal;
+- triagem da anamnese: ao responder `Sim`, aparece um campo para descrever, com `Salvar` e `Editar`; a descrição é salva em `answers.screeningDetails` e aparece na revisão. Antes o texto se perdia ao salvar.

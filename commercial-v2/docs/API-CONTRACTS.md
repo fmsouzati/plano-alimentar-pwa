@@ -50,3 +50,13 @@ Todas as rotas usam mesma origem e sessão por cookie HttpOnly.
 - próprio atleta;
 - Admin;
 - Personal relacionado.
+
+
+## Iteração 28 — foto do Personal
+- `PUT /api/profile/trainer/photo`: sessão autenticada com papel PERSONAL_TRAINER; corpo `{photoUrl}` com data URL JPEG base64 do editor (máximo 350000 caracteres). Atualiza `trainer_profiles`, `athlete_profiles` (quando existente) e `users` em lote. Retorna `{ok:true}`.
+- `PUT /api/profile/trainer`: quando `photoUrl` não é enviado, preserva a foto atual; clientes antigos que enviam a propriedade continuam compatíveis.
+- O frontend atualiza o contexto de autenticação após salvar a foto; o diretório público lê `trainer_profiles.photo_url` em nova consulta.
+
+## Iteração 33 — rotina e triagem
+- `POST /api/intake/:id/routine` e `POST /api/intake/personal/routine`: corpo `{durationWeeks, equipment, preferences, workType, notes, days[7]{dayOfWeek, availability, workHours, sessions[]}}`. `work`, `food` e `sleep` não são mais exigidos nem gravados.
+- `POST/PUT /api/assessments`: `answers.screeningDetails` opcional, `{[chave da triagem]: texto}`; só é gravado para respostas `yes`.

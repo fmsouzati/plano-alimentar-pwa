@@ -14,6 +14,9 @@ export function AdminPage(){
   const [filter,setFilter]=useState<Filter>("ACTIVE");
   const [message,setMessage]=useState("");
   const [loading,setLoading]=useState(false);
+  const [passwordResets,setPasswordResets]=useState<any[]>([]);
+  const [resetLink,setResetLink]=useState("");
+  const [resetFor,setResetFor]=useState("");
 
   const metrics=[
     ["users","usuários ativos"],
@@ -36,8 +39,12 @@ export function AdminPage(){
   async function refreshAll(nextFilter=filter){
     setLoading(true);
     try{
-      const dashboard=await get<any>("/api/dashboard");
+      const [dashboard,resets]=await Promise.all([
+        get<any>("/api/dashboard"),
+        get<any>("/api/admin/password-resets")
+      ]);
       setData(dashboard);
+      setPasswordResets(resets.requests||[]);
       await loadUsers(nextFilter);
     }finally{setLoading(false)}
   }
@@ -48,6 +55,17 @@ export function AdminPage(){
     setFilter(next);
     setMessage("");
     await loadUsers(next);
+  }
+
+  async function generateResetLink(item:any){
+    try{
+      setMessage("");
+      const result=await post<any>(`/api/admin/password-resets/${item.id}/link`,{});
+      setResetLink(result.resetUrl);
+      setResetFor(result.email||item.email);
+      setPasswordResets(v=>v.map(x=>x.id===item.id?{...x,status:"APPROVED",expires_at:result.expiresAt}:x));
+      try{await navigator.clipboard.writeText(result.resetUrl);setMessage("Link de redefinição copiado. Ele expira em 30 minutos.")}catch{setMessage("Link de redefinição gerado. Copie o endereço abaixo.")}
+    }catch(err){setMessage((err as Error).message)}
   }
 
   async function manage(target:any,action:"SUSPEND"|"REACTIVATE"|"CLOSE"){
@@ -122,6 +140,18 @@ export function AdminPage(){
     </Card>
 
     <Card>
+      <div className="section-title">
+        <div><div className="eyebrow">RECUPERAÇÃO DE ACESSO</div><h2>Solicitações de senha</h2></div>
+        <Pill>{passwordResets.length} pendentes</Pill>
+      </div>
+      {passwordResets.length?<div className="reset-request-list">{passwordResets.map(item=><div className="reset-request-row" key={item.id}>
+        <div className="grow"><strong>{item.first_name} {item.last_name}</strong><small>{item.email}</small><small>Solicitado em {formatDateTime(item.requested_at)}{item.status==="APPROVED"&&item.expires_at?` • link válido até ${formatDateTime(item.expires_at)}`:""}</small></div>
+        <Button variant="secondary" onClick={()=>void generateResetLink(item)}>{item.status==="APPROVED"?"Gerar novo link":"Gerar link"}</Button>
+      </div>)}</div>:<Empty title="Nenhuma recuperação pendente" text="Quando alguém usar ‘Esqueci minha senha’, a solicitação aparecerá aqui."/>}
+      {resetLink&&<div className="reset-link-box"><small>Link para {resetFor}</small><input readOnly value={resetLink} onFocus={e=>e.currentTarget.select()}/><Button variant="secondary" onClick={async()=>{try{await navigator.clipboard.writeText(resetLink);setMessage("Link de redefinição copiado.")}catch{}}}>Copiar link</Button></div>}
+    </Card>
+
+    <Card>
       <div className="eyebrow">OPERAÇÃO</div>
       <h2>Controles administrativos</h2>
       <div className="admin-operation-grid">
@@ -143,4 +173,10 @@ function formatDate(value?:string){
   if(!value)return "—";
   const date=value.slice(0,10).split("-");
   return date.length===3?`${date[2]}/${date[1]}/${date[0]}`:value;
+}
+function formatDateTime(value?:string){
+  if(!value)return "—";
+  const normalized=value.includes("T")?value:value.replace(" ","T")+"Z";
+  const date=new Date(normalized);
+  return Number.isNaN(date.getTime())?value:date.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short",timeZone:"America/Sao_Paulo"});
 }

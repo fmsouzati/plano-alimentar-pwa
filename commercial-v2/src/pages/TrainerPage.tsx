@@ -4,16 +4,17 @@ import { get, post } from "../lib/api";
 import { navigate } from "../lib/router";
 
 export function TrainerPage(){
+  const action=new URLSearchParams(window.location.search).get("action");
   const [data,setData]=useState<any>(null);
   const [message,setMessage]=useState("");
 
   async function load(){setData(await get("/api/dashboard"))}
-  useEffect(()=>{void load()},[]);
+  useEffect(()=>{const refresh=()=>{void load().catch(e=>setMessage(e.message))};refresh();const timer=window.setInterval(refresh,60000);window.addEventListener("focus",refresh);return()=>{window.clearInterval(timer);window.removeEventListener("focus",refresh)}},[]);
 
-  async function act(id:string,action:"accept"|"reject"){
+  async function act(id:string,actionType:"accept"|"reject"){
     try{
-      await post(`/api/relationships/${id}/${action}`,{});
-      setMessage(action==="accept"?"Vínculo aceito. O aluno agora aparece na sua carteira.":"Solicitação encerrada.");
+      await post(`/api/relationships/${id}/${actionType}`,{});
+      setMessage(actionType==="accept"?"Vínculo aceito.":"Solicitação encerrada.");
       await load();
     }catch(err){setMessage((err as Error).message)}
   }
@@ -21,30 +22,40 @@ export function TrainerPage(){
   if(!data)return <Shell title="Alunos"><div className="skeleton tall"/></Shell>;
   const pending=data.pendingRelationships?.results||[];
   const active=data.activeAthletes?.results||[];
+  const inactive=data.inactiveAthletes?.results||[];
 
-  return <Shell title="Alunos"><div className="stack">
-    <div><div className="eyebrow">PERSONAL</div><h1>Seus alunos</h1><p className="muted">Solicitações, vínculos ativos e planos ficam conectados ao histórico do atleta.</p></div>
+  return <Shell title={action==="prescribe"?"Prescrever":"Alunos"}><div className="stack">
+    <h1>{action==="requests"?"Solicitações":"Seus alunos"}</h1>
     {message&&<div className="info-box">{message}</div>}
 
-    <Card>
+    {pending.length>0&&<Card>
       <div className="section-title"><h2>Solicitações pendentes</h2><Pill>{pending.length}</Pill></div>
-      {pending.length?pending.map((r:any)=><div className="trainer-row" key={r.id}>
-        <div className="avatar">{r.first_name?.[0]}{r.last_name?.[0]}</div>
-        <div className="grow"><strong>{r.first_name} {r.last_name}</strong><small>{[r.city,r.state].filter(Boolean).join(" • ")||"Cidade não informada"}</small><small>Solicitado em {String(r.requested_at).slice(0,10)}</small></div>
-        <Button variant="secondary" onClick={()=>navigate(`/app/athlete?athlete=${r.athlete_user_id}&relationship=${r.id}`)}>Revisar</Button>
-        <Button variant="secondary" onClick={()=>act(r.id,"reject")}>Recusar</Button>
-        <Button onClick={()=>act(r.id,"accept")}>Aceitar</Button>
-      </div>):<Empty title="Nenhuma solicitação" text="Quando um atleta solicitar vínculo, ele aparecerá aqui."/>}
-    </Card>
+      {pending.map((rel:any)=><div className="trainer-row" key={rel.id}>
+        <div className="avatar">{rel.photo_url?<img src={rel.photo_url} alt=""/>:<span>{rel.first_name?.[0]}{rel.last_name?.[0]}</span>}</div>
+        <div className="grow"><strong>{rel.first_name} {rel.last_name}</strong><small>{[rel.city,rel.state].filter(Boolean).join(" • ")||"Cidade não informada"}</small></div>
+        <Button variant="secondary" onClick={()=>navigate(`/app/athlete?athlete=${rel.athlete_user_id}&relationship=${rel.id}`)}>Revisar</Button>
+        <Button variant="secondary" onClick={()=>act(rel.id,"reject")}>Recusar</Button>
+        <Button onClick={()=>act(rel.id,"accept")}>Aceitar</Button>
+      </div>)}
+    </Card>}
 
-    <Card>
-      <div className="section-title"><h2>Alunos ativos</h2><Pill active>{active.length}</Pill></div>
-      {active.length?active.map((a:any)=><div className="trainer-row" key={a.athlete_user_id}>
-        <div className="avatar">{a.first_name?.[0]}{a.last_name?.[0]}</div>
-        <div className="grow"><strong>{a.first_name} {a.last_name}</strong><small>{[a.city,a.state].filter(Boolean).join(" • ")||"Cidade não informada"}</small></div>
-        <Button variant="secondary" onClick={()=>navigate(`/app/athlete?athlete=${a.athlete_user_id}`)}>Abrir aluno</Button>
-        <Button variant="secondary" onClick={()=>navigate(`/app/plan?athlete=${a.athlete_user_id}`)}>Ver treino</Button>
-      </div>):<Empty title="Nenhum aluno ativo" text="Aceite uma solicitação para começar."/>}
-    </Card>
+    {action!=="requests"&&<Card>
+      <div className="section-title"><h2>{action==="prescribe"?"Para quem vamos prescrever?":"Alunos ativos"}</h2><Pill active>{active.length}</Pill></div>
+      {active.length?active.map((athlete:any)=><button className="trainer-student-card" key={athlete.athlete_user_id} onClick={()=>navigate(`/app/athlete?athlete=${athlete.athlete_user_id}`)}>
+        <div className="avatar">{athlete.photo_url?<img src={athlete.photo_url} alt=""/>:<span>{athlete.first_name?.[0]}{athlete.last_name?.[0]}</span>}</div>
+        <div className="grow"><strong>{athlete.first_name} {athlete.last_name}</strong><small>{[athlete.city,athlete.state].filter(Boolean).join(" • ")||"Cidade não informada"}</small><small>{athlete.plan_status==="ACTIVE"?"Treino ativo":"Prescrição pendente"}</small></div>
+        <span>›</span>
+      </button>):<Empty
+        title={action==="prescribe"?"Vincule um aluno antes de prescrever":"Nenhum aluno ativo"}
+        text={pending.length
+          ? "Você já tem solicitação pendente. Revise e aceite o vínculo para liberar avaliação, rotina e treino."
+          : "O aluno precisa encontrar seu perfil e enviar uma solicitação de acompanhamento."}
+        action={pending.length
+          ? <Button onClick={()=>navigate("/app/trainer")}>Revisar solicitações</Button>
+          : undefined}
+      />}
+    </Card>}
+    {action!=="requests"&&inactive.length>0&&<Card><h2>Alunos inativos</h2>{inactive.map((a:any)=><div key={a.athlete_user_id} className="trainer-row"><div className="avatar">{a.photo_url?<img src={a.photo_url} alt=""/>:<span>{a.first_name?.[0]}{a.last_name?.[0]}</span>}</div><div className="grow"><strong>{a.first_name} {a.last_name}</strong><small>Vínculo encerrado</small></div></div>)}</Card>}
+    {action==="requests"&&!pending.length&&<Card><Empty title="Sem solicitações pendentes" text="Novos pedidos aparecerão aqui."/></Card>}
   </div></Shell>;
 }

@@ -2,7 +2,7 @@ import type { Env } from "../types";
 
 export async function transcribeAudio(env: Env, file: File) {
   if (env.TRANSCRIPTION_PROVIDER !== "openai") {
-    return { text:"Áudio recebido no modo de desenvolvimento. Configure TRANSCRIPTION_PROVIDER=openai para transcrição real.", provider:"mock" };
+    throw new Error("Transcrição de áudio ainda não está configurada neste ambiente. Ative TRANSCRIPTION_PROVIDER=openai e configure OPENAI_API_KEY.");
   }
   if (!env.OPENAI_API_KEY) throw new Error("OPENAI_API_KEY não configurada.");
   const form = new FormData();

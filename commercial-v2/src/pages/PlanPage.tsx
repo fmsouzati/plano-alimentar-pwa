@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { Button, Card, Empty, Field, Pill, Shell } from "../components";
 import { get, post } from "../lib/api";
+import { navigate } from "../lib/router";
 import { useAuth } from "../lib/auth";
 
 const DAY_SHORT=["","SEG","TER","QUA","QUI","SEX","SÁB","DOM"];
@@ -22,6 +23,7 @@ export function PlanPage(){
   const canApprove=!!user?.roles.includes("PERSONAL_TRAINER")||!!user?.roles.includes("ADMIN_MASTER");
 
   const [plan,setPlan]=useState<any>(null);
+  const [loadingPlan,setLoadingPlan]=useState(true);
   const [durationWeeks,setDurationWeeks]=useState(12);
   const [objective,setObjective]=useState("");
   const [week,setWeek]=useState(requestedWeek);
@@ -29,36 +31,30 @@ export function PlanPage(){
   const [activeSessionKey,setActiveSessionKey]=useState("");
   const [message,setMessage]=useState("");
   const [savingSession,setSavingSession]=useState("");
+  const [versions,setVersions]=useState<any[]>([]);
+  const [restoringVersion,setRestoringVersion]=useState("");
 
   async function load(){
     const query=athleteId?`?athleteUserId=${encodeURIComponent(athleteId)}`:"";
-    const d=await get<any>(`/api/plans/latest${query}`);
-    setPlan(d.plan);
+    try{
+      const d=await get<any>(`/api/plans/latest${query}`);
+      setPlan(d.plan);
+      if(d.plan?.id&&athleteId){
+        try{
+          const history=await get<any>(`/api/plans/${d.plan.id}/versions`);
+          setVersions(history.versions||[]);
+        }catch{setVersions([])}
+      }else{
+        setVersions([]);
+      }
+    }catch(err){setMessage((err as Error).message)}finally{
+      setLoadingPlan(false);
+    }
   }
 
   useEffect(()=>{void load()},[]);
 
-  async function generate(){
-    try{
-      setMessage("Gerando um novo treino…");
-      const data=await post<any>("/api/plans/generate",{
-        athleteUserId:athleteId||undefined,
-        durationWeeks,
-        objectiveText:objective
-      });
-      setPlan({
-        id:data.planId,
-        current_version_id:data.versionId,
-        content:data.plan,
-        version_status:data.status,
-        version_number:data.versionNumber,
-        title:"Meu plano de treino"
-      });
-      setWeek(1);
-      setActiveTab("Semana");
-      setMessage("Treino gerado. Revise a semana e as modalidades.");
-    }catch(err){setMessage((err as Error).message)}
-  }
+  function generate(){if(athleteId)navigate(`/app/manual-plan?athlete=${encodeURIComponent(athleteId)}`)}
 
   async function approve(){
     if(!plan?.id)return;
@@ -73,9 +69,22 @@ export function PlanPage(){
     if(!plan?.id||!plan?.content)return;
     try{
       await post(`/api/plans/${plan.id}/revise`,{content:plan.content});
-      setMessage("Ajustes salvos no plano.");
+      setMessage("Ajustes salvos como nova versão.");
       await load();
     }catch(err){setMessage((err as Error).message)}
+  }
+
+  async function restoreVersion(version:any){
+    if(!plan?.id||restoringVersion)return;
+    if(!window.confirm(`Restaurar a versão ${version.version_number} para revisão? A versão atual continuará preservada.`))return;
+    try{
+      setRestoringVersion(version.id);
+      setMessage(`Restaurando versão ${version.version_number}…`);
+      await post(`/api/plans/${plan.id}/versions/${version.id}/restore`,{});
+      await load();
+      setMessage(`Versão ${version.version_number} restaurada. Revise e clique em Aprovar e liberar.`);
+    }catch(err){setMessage((err as Error).message)}
+    finally{setRestoringVersion("")}
   }
 
   const content=plan?.content;
@@ -96,9 +105,8 @@ export function PlanPage(){
   const isCurrentWeek=todayIso>=weekStart&&todayIso<=weekEnd;
 
   const ownPlan=!viewingAnotherAthlete;
-  const draftEditable=!!content&&!readOnly&&plan?.version_status!=="PUBLISHED";
+  const professionalEditable=!!content&&viewingAnotherAthlete&&!readOnly&&canApprove;
   const sessionCustomizable=!!content&&!readOnly&&ownPlan;
-  const summary=useMemo(()=>cleanSummary(content?.summary||""),[content]);
 
   useEffect(()=>{
     if(!selected)return;
@@ -147,6 +155,8 @@ export function PlanPage(){
     }
   },[week,selected?.weekNumber,requestedModality,requestedSessionType,focusDay,isCurrentWeek,todayDay]);
 
+  if(loadingPlan)return <Shell title={viewingAnotherAthlete?"Plano do aluno":"Treino"}><div className="training-loading"><div className="loader"/><strong>Abrindo seu treino…</strong><small>Carregando o ciclo atual</small></div></Shell>;
+
   function updateSession(sessionIndex:number,updater:(session:any)=>any){
     setPlan((current:any)=>{
       const clone=structuredClone(current);
@@ -178,7 +188,9 @@ export function PlanPage(){
         sessionOrder:sessionOrderInDay(sessionIndex),
         session:nextSession,
       });
-      setMessage("Ajuste salvo para esta sessão.");
+      const savedMessage="Ajuste salvo para esta sessão.";
+      setMessage(savedMessage);
+      window.setTimeout(()=>setMessage(current=>current===savedMessage?"":current),1800);
     }catch(err){
       setMessage((err as Error).message);
     }finally{
@@ -195,6 +207,9 @@ export function PlanPage(){
   }
 
   function removeExercise(sessionIndex:number,exerciseIndex:number){
+    const exercise=currentSession(sessionIndex)?.exercises?.[exerciseIndex];
+    const label=exercise?.name?`"${exercise.name}"`:"este exercício";
+    if(!window.confirm(`Remover ${label} deste treino?`))return;
     mutateSession(sessionIndex,s=>({...s,exercises:(s.exercises||[]).filter((_:any,i:number)=>i!==exerciseIndex)}));
   }
 
@@ -204,12 +219,18 @@ export function PlanPage(){
 
   function reorderExercise(sessionIndex:number,from:number,to:number){
     if(from===to)return;
-    mutateSession(sessionIndex,s=>{
+    updateSession(sessionIndex,s=>{
       const exercises=[...(s.exercises||[])];
       const [moved]=exercises.splice(from,1);
       exercises.splice(to,0,moved);
       return {...s,exercises};
     });
+  }
+
+  function commitExerciseOrder(sessionIndex:number){
+    const session=currentSession(sessionIndex);
+    if(!session)return;
+    void persistPublishedSession(sessionIndex,structuredClone(session));
   }
 
   function openSession(item:any){
@@ -229,11 +250,11 @@ export function PlanPage(){
 
   return <Shell title={viewingAnotherAthlete?"Plano do aluno":"Treino"}>
     <div className="stack">
-      <div className="training-page-heading">
+      <div className={`training-page-heading ${viewingAnotherAthlete?"professional":"athlete"}`}>
         <div>
-          <div className="eyebrow">{viewingAnotherAthlete?"VISÃO DO PERSONAL":"MEU TREINO"}</div>
-          <h1>{plan?.title||"Monte seu primeiro plano"}</h1>
-          {content&&<p className="muted">{summary}</p>}
+          {viewingAnotherAthlete&&<div className="eyebrow">PRESCRIÇÃO DO ALUNO</div>}
+          <h1 className="training-plan-title">{viewingAnotherAthlete?(displayPlanTitle(plan?.title)||"Novo ciclo"):"Treinos"}</h1>
+          {!viewingAnotherAthlete&&content&&<p className="training-plan-subtitle">Full Body + corrida • meta 21,1 km</p>}
         </div>
       </div>
 
@@ -241,39 +262,32 @@ export function PlanPage(){
 
       {!content
         ? <Card>
-            <Empty title="Nenhum plano criado" text={viewingAnotherAthlete?"O atleta ainda não gerou um treino.":"Preencha avaliação e rotina antes de gerar o primeiro ciclo."}/>
-            {!viewingAnotherAthlete&&<div className="stack top-space">
-              <div className="form-grid">
-                <Field label="Duração do ciclo">
-                  <select value={durationWeeks} onChange={e=>setDurationWeeks(Number(e.target.value))}>
-                    <option value={4}>4 semanas</option>
-                    <option value={8}>8 semanas</option>
-                    <option value={12}>12 semanas</option>
-                    <option value={16}>16 semanas</option>
-                  </select>
-                </Field>
-                <Field label="Objetivo em suas palavras">
-                  <input value={objective} onChange={e=>setObjective(e.target.value)} placeholder="Ex.: criar constância, correr 21 km, ganhar massa…"/>
-                </Field>
-              </div>
-              <Button onClick={generate}>✦ Gerar meu treino</Button>
-            </div>}
+            {viewingAnotherAthlete
+              ? <>
+                  <Empty title="Nenhum treino prescrito" text="Defina o ciclo depois de registrar a avaliação e a rotina do aluno."/>
+                  {!readOnly&&<div className="stack top-space">
+                    <div className="form-grid">
+                      <Field label="Duração do ciclo"><select value={durationWeeks} onChange={e=>setDurationWeeks(Number(e.target.value))}><option value={4}>4 semanas</option><option value={8}>8 semanas</option><option value={12}>12 semanas</option><option value={16}>16 semanas</option></select></Field>
+                      <Field label="Objetivo"><input value={objective} onChange={e=>setObjective(e.target.value)} placeholder="Ex.: meia maratona, força, hipertrofia…"/></Field>
+                    </div>
+                    <Button onClick={generate}>Montar rascunho do treino</Button>
+                  </div>}
+                </>
+              : <Empty title="Aguardando prescrição" text="Seu Personal cria e libera o treino. Quando houver um ciclo ativo, ele aparecerá aqui."/>}
           </Card>
         : <>
           <Card className="training-cycle-card">
             <div className="training-cycle-top">
               <button onClick={()=>setWeek(w=>Math.max(1,w-1))} aria-label="Semana anterior">‹</button>
               <div>
-                <div className="eyebrow">{phase?.name||"CICLO ATUAL"}</div>
-                <strong>Semana {week} de {content.durationWeeks}</strong>
+                <strong>Semana {week}/{content.durationWeeks} • {phase?.name||"Ciclo atual"}</strong>
                 <small>{fmtDate(weekStart)} a {fmtDate(weekEnd)}</small>
               </div>
               <button onClick={()=>setWeek(w=>Math.min(content.durationWeeks,w+1))} aria-label="Próxima semana">›</button>
             </div>
-            {phase?.focus&&<p>{phase.focus}</p>}
           </Card>
 
-          <div className="training-primary-tabs">
+          <div className={`training-primary-tabs ${modalities.length+1>4?"many-tabs":""}`}>
             <button className={activeTab==="Semana"?"active":""} onClick={()=>setActiveTab("Semana")}>Semana</button>
             {modalities.map(modality=><button key={modality} className={activeTab===modality?"active":""} onClick={()=>{
               setActiveTab(modality);
@@ -283,14 +297,13 @@ export function PlanPage(){
                 || modalitySessions.find(({s}:any)=>Number(s.dayOfWeek)>todayDay)
                 || modalitySessions[0];
               if(first)setActiveSessionKey(first.key);
-            }}>{modalityIcon(modality)} {modality}</button>)}
+            }}>{tabLabel(modality)}</button>)}
           </div>
 
           {activeTab==="Semana"
             ? <WeekOverview
                 week={week}
                 weekStart={weekStart}
-                phase={phase}
                 sessions={sessionItems}
                 todayIso={todayIso}
                 onOpenSession={openSession}
@@ -301,42 +314,47 @@ export function PlanPage(){
                 selectedItem={selectedItem}
                 week={week}
                 weekStart={weekStart}
-                canChange={sessionCustomizable||draftEditable}
+                canChange={sessionCustomizable||professionalEditable}
+                canAdd={professionalEditable}
                 savingSession={savingSession}
                 planId={plan.id}
                 todayIso={todayIso}
                 onSelect={(item:any)=>setActiveSessionKey(item.key)}
                 onRemove={(sessionIndex:number,exerciseIndex:number)=>removeExercise(sessionIndex,exerciseIndex)}
                 onReorder={(sessionIndex:number,from:number,to:number)=>reorderExercise(sessionIndex,from,to)}
+                onReorderCommit={(sessionIndex:number)=>commitExerciseOrder(sessionIndex)}
                 onAdd={(sessionIndex:number,exercise:any)=>addExercise(sessionIndex,exercise)}
               />}
 
           {readOnly&&<div className="info-box">Você está revisando a solicitação. Aceite o vínculo para fazer alterações profissionais.</div>}
 
-          {draftEditable&&viewingAnotherAthlete&&<Card>
+          {professionalEditable&&<Card className="professional-plan-actions">
             <div className="actions">
-              <Button variant="secondary" onClick={saveRevision}>Salvar ajustes do plano</Button>
-              {canApprove&&<Button onClick={approve}>Aprovar e liberar plano</Button>}
+              <Button variant="secondary" onClick={saveRevision}>Salvar como nova versão</Button>
+              {canApprove&&plan?.version_status!=="PUBLISHED"&&<Button onClick={approve}>Aprovar e liberar</Button>}
             </div>
+
+            {versions.length>1&&<details className="plan-version-history">
+              <summary>Histórico de versões</summary>
+              <div className="version-list">
+                {versions.map((version:any)=><div className="version-row" key={version.id}>
+                  <div className="grow">
+                    <strong>Versão {version.version_number}{version.id===plan.current_version_id?" • Atual":""}</strong>
+                    <small>{planVersionLabel(version.status)} • {formatVersionDate(version.created_at)}</small>
+                  </div>
+                  {version.id!==plan.current_version_id&&<Button variant="secondary" disabled={!!restoringVersion} onClick={()=>void restoreVersion(version)}>
+                    {restoringVersion===version.id?"Restaurando…":"Restaurar"}
+                  </Button>}
+                </div>)}
+              </div>
+            </details>}
           </Card>}
 
-          {!viewingAnotherAthlete&&<details className="new-cycle-details">
-            <summary>Criar um novo ciclo</summary>
+          {viewingAnotherAthlete&&!readOnly&&<details className="new-cycle-details">
+            <summary>Criar novo ciclo para o aluno</summary>
             <Card>
-              <div className="form-grid">
-                <Field label="Duração">
-                  <select value={durationWeeks} onChange={e=>setDurationWeeks(Number(e.target.value))}>
-                    <option value={4}>4 semanas</option>
-                    <option value={8}>8 semanas</option>
-                    <option value={12}>12 semanas</option>
-                    <option value={16}>16 semanas</option>
-                  </select>
-                </Field>
-                <Field label="Novo objetivo">
-                  <input value={objective} onChange={e=>setObjective(e.target.value)} placeholder="Ex.: preparar uma prova, ganhar força…"/>
-                </Field>
-              </div>
-              <Button onClick={generate}>✦ Gerar novo ciclo</Button>
+              <div className="form-grid"><Field label="Duração"><select value={durationWeeks} onChange={e=>setDurationWeeks(Number(e.target.value))}><option value={4}>4 semanas</option><option value={8}>8 semanas</option><option value={12}>12 semanas</option><option value={16}>16 semanas</option></select></Field><Field label="Objetivo"><input value={objective} onChange={e=>setObjective(e.target.value)} placeholder="Ex.: meia maratona, força, hipertrofia…"/></Field></div>
+              <Button onClick={generate}>Montar novo ciclo</Button>
             </Card>
           </details>}
         </>}
@@ -344,12 +362,10 @@ export function PlanPage(){
   </Shell>;
 }
 
-function WeekOverview({weekStart,phase,sessions,todayIso,onOpenSession}:{week:number;weekStart:string;phase:any;sessions:any[];todayIso:string;onOpenSession:(item:any)=>void}){
+function WeekOverview({weekStart,sessions,todayIso,onOpenSession}:{week:number;weekStart:string;sessions:any[];todayIso:string;onOpenSession:(item:any)=>void}){
   return <div className="stack">
     <Card>
-      <div className="section-title">
-        <div><div className="eyebrow">CALENDÁRIO DA SEMANA</div><h2>{phase?.name||"Semana atual"}</h2></div>
-      </div>
+      <div className="eyebrow">CALENDÁRIO DA SEMANA</div>
       <div className="training-week-calendar">
         {CALENDAR_ORDER.map(dayNumber=>{
           const date=dayDate(weekStart,dayNumber);
@@ -390,23 +406,26 @@ function WeekOverview({weekStart,phase,sessions,todayIso,onOpenSession}:{week:nu
   </div>;
 }
 
-function ModalityView({modality,items,selectedItem,week,weekStart,todayIso,canChange,savingSession,planId,onSelect,onRemove,onReorder,onAdd}:any){
+function ModalityView({modality,items,selectedItem,week,weekStart,todayIso,canChange,canAdd,savingSession,planId,onSelect,onRemove,onReorder,onReorderCommit,onAdd}:any){
   if(!items.length)return <Card><Empty title={`Sem ${modality} nesta semana`} text="Escolha outra modalidade ou avance para a próxima semana."/></Card>;
 
-  return <div className="stack">
+  return <div className={`stack modality-view modality-${String(modality).toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}>
     <div className={`modality-session-tabs ${modality==="Corrida"?"running-session-cards":""}`}>
       {items.map((item:any)=>{
         const date=dayDate(weekStart,item.s.dayOfWeek);
         const isToday=date===todayIso;
         const isActive=selectedItem?.key===item.key;
         if(modality==="Corrida"){
-          return <button key={item.key} className={`running-session-tab ${isActive?"active":""} ${isToday?"today":""}`} onClick={()=>onSelect(item)}>
-            <div className="running-tab-head"><span>{DAY_LONG[item.s.dayOfWeek]}</span><strong>{fmtShortDate(date)}</strong></div>
-            <div className="running-tab-icon">{modalityIcon(modality)}</div>
-            <h3>{runningCardTitle(item.s)}</h3>
-            <p>{runningCardDetail(item.s)}</p>
-            <span className="running-kind">{runningTags(item.s.sessionType)[1]||"Corrida"}</span>
-            {isToday&&<span className="running-today-badge">Treino de hoje</span>}
+          return <button key={item.key} className={`running-session-tab compact ${isActive?"active":""} ${isToday?"today":""}`} onClick={()=>onSelect(item)}>
+            <div className="running-tab-head"><span>{DAY_SHORT[item.s.dayOfWeek]}</span><strong>{fmtShortDate(date)}</strong></div>
+            <div className="running-tab-main">
+              <span className="running-tab-icon">{modalityIcon(modality)}</span>
+              <div>
+                <h3>{runningCardTitle(item.s)}</h3>
+                <p>{runningCardDetail(item.s)}</p>
+              </div>
+            </div>
+            {isToday&&<span className="running-today-badge">Hoje</span>}
           </button>;
         }
         return <button key={item.key} className={`${isActive?"active":""} ${isToday?"today":""}`} onClick={()=>onSelect(item)}>
@@ -423,16 +442,18 @@ function ModalityView({modality,items,selectedItem,week,weekStart,todayIso,canCh
       week={week}
       weekStart={weekStart}
       canChange={canChange}
+      canAdd={canAdd}
       saving={savingSession===`${week}-${selectedItem.index}`}
       planId={planId}
       onRemove={(exerciseIndex:number)=>onRemove(selectedItem.index,exerciseIndex)}
       onReorder={(from:number,to:number)=>onReorder(selectedItem.index,from,to)}
+      onReorderCommit={()=>onReorderCommit(selectedItem.index)}
       onAdd={(exercise:any)=>onAdd(selectedItem.index,exercise)}
     />}
   </div>;
 }
 
-function SessionDetail({item,modality,week,weekStart,canChange,saving,planId,onRemove,onReorder,onAdd}:any){
+function SessionDetail({item,modality,week,weekStart,canChange,canAdd,saving,planId,onRemove,onReorder,onReorderCommit,onAdd}:any){
   const session=item.s;
   const date=dayDate(weekStart,session.dayOfWeek);
 
@@ -442,9 +463,11 @@ function SessionDetail({item,modality,week,weekStart,canChange,saving,planId,onR
       date={date}
       timerKey={`rest-timer:${planId}:${week}:${session.dayOfWeek}:${item.index}`}
       canChange={canChange}
+      canAdd={canAdd}
       saving={saving}
       onRemove={onRemove}
       onReorder={onReorder}
+      onReorderCommit={onReorderCommit}
       onAdd={onAdd}
     />;
   }
@@ -460,57 +483,61 @@ function SessionDetail({item,modality,week,weekStart,canChange,saving,planId,onR
   return <GenericSportSession session={session} date={date}/>;
 }
 
-function StrengthSession({session,date,timerKey,canChange,saving,onRemove,onReorder,onAdd}:any){
-  return <Card className="session-focus-card">
-    <SessionHeader session={session} date={date}/>
-    <RestTimer storageKey={timerKey}/>
+function StrengthSession({session,date,timerKey,canChange,canAdd,saving,onRemove,onReorder,onReorderCommit,onAdd}:any){
+  const [editing,setEditing]=useState(false);
 
-    {session.exercises?.length
-      ? <ExerciseList exercises={session.exercises} canChange={canChange} onRemove={onRemove} onReorder={onReorder}/>
-      : <Empty title="Sem exercícios cadastrados" text="Esta sessão ainda não possui exercícios."/>}
+  return <div className="stack strength-execution-view">
+    <RestTimer key={timerKey} storageKey={timerKey} sessionLabel={session.sessionType}/>
+    <Card className={`strength-sheet ${editing?"editing":""}`}>
+      <div className="strength-sheet-head">
+        <div className="strength-sheet-title">
+          <div className="eyebrow">{DAY_LONG[session.dayOfWeek]} • {fmtDate(date)}</div>
+          <h2>🔵 {session.sessionType}</h2>
+        </div>
+        {canChange&&<button
+          type="button"
+          className={`exercise-edit-button ${editing?"editing":""}`}
+          aria-pressed={editing}
+          onClick={()=>setEditing(value=>!value)}
+        >{editing?"✓ Concluir edição":"✎ Editar ficha"}</button>}
+      </div>
 
-    {canChange&&<ExerciseAdder onAdd={onAdd}/>}
-    {saving&&<small className="session-saving">Salvando ajuste desta sessão…</small>}
-  </Card>;
+      {session.exercises?.length
+        ? <ExerciseList
+            exercises={session.exercises}
+            canChange={canChange}
+            editing={editing}
+            onRemove={onRemove}
+            onReorder={onReorder}
+            onReorderCommit={onReorderCommit}
+          />
+        : <Empty title="Sem exercícios cadastrados" text="Esta sessão ainda não possui exercícios."/>}
+
+      {canAdd&&editing&&<ExerciseAdder onAdd={onAdd}/>} 
+      {saving&&<small className="session-saving">Salvando…</small>}
+    </Card>
+  </div>;
 }
 
 function RunningSession({session,date}:{session:any;date:string}){
-  const exercise=session.exercises?.[0]||{};
-  const distance=extractDistance(session)||runningFallbackDistance(session.sessionType);
-  const target=extractTarget(session,exercise);
-  const tags=runningTags(session.sessionType);
-
-  return <div className="stack">
-    <Card className="session-focus-card">
-      <SessionHeader session={session} date={date}/>
-      <div className="sport-metrics-grid">
-        <SportMetric label="Distância" value={distance}/>
-        <SportMetric label="Duração" value={exercise.durationMinutes?`${exercise.durationMinutes} min`:"Conforme sessão"}/>
-        <SportMetric label="Velocidade / ritmo" value={target}/>
-      </div>
-      <div className="sport-tag-row">{tags.map(tag=><Pill key={tag}>{tag}</Pill>)}</div>
-    </Card>
-
-    <Card>
-      <div className="eyebrow">PREPARAÇÃO ANTES DE CORRER</div>
-      <h2>Entre no treino progressivamente</h2>
+  return <div className="stack running-reference-view">
+    <Card className="pre-run-card">
+      <h2>🏃 Protocolo pré-corrida • 6–8 min</h2>
       <ol className="session-guidance">
         <li>Mobilidade de tornozelo: 10 repetições por lado.</li>
         <li>Caminhada nos calcanhares: 2 × 20–30 s.</li>
         <li>Panturrilha leve: 1–2 × 12–15.</li>
         <li>Marcha/skipping leve: 30–60 s.</li>
-        <li>Caminhada ou trote fácil: 3–5 min.</li>
-        <li>Nos tiros: 2–4 acelerações progressivas de 15–20 s, se estiver sem dor relevante.</li>
+        <li>Caminhada/trote fácil: 3–5 min.</li>
+        <li>Nos tiros: 2–4 acelerações progressivas de 15–20 s, somente se estiver sem dor relevante.</li>
       </ol>
     </Card>
-
-    <Card>
-      <div className="eyebrow">COMO AJUSTAR A CARGA</div>
-      <h2>Use a resposta do corpo como referência</h2>
+    <Card className="load-monitor-card">
+      <h2>⚠️ Monitoramento de carga e dor</h2>
       <ul className="session-guidance load-guidance">
-        <li><strong>Verde:</strong> desconforto leve e estável, sem mudar a passada: monitore e mantenha a sessão planejada.</li>
-        <li><strong>Amarelo:</strong> desconforto aumentando durante ou depois do treino, ou mais perceptível no dia seguinte: reduza impacto, volume ou intensidade.</li>
-        <li><strong>Vermelho:</strong> alteração da passada, inchaço, perda de força, articulação travando/falhando ou piora importante: interrompa o impacto e procure avaliação.</li>
+        <li><strong>Verde:</strong> dor leve e estável, sem mudar a passada: monitorar e manter a sessão.</li>
+        <li><strong>Amarelo:</strong> dor aumentando durante/depois ou mais perceptível no dia seguinte: reduzir impacto, volume ou intensidade.</li>
+        <li><strong>Vermelho:</strong> alteração da passada, inchaço, perda de força ou piora importante: interromper o impacto e buscar avaliação.</li>
       </ul>
     </Card>
   </div>;
@@ -552,7 +579,7 @@ function GenericSportSession({session,date}:{session:any;date:string}){
         <SportMetric label="Duração" value={totalDuration(session.exercises||[])}/>
       </div>
     </Card>
-    <Card>
+    <Card className="generic-detail-card">
       <div className="eyebrow">DETALHES DO TREINO</div>
       <div className="generic-session-list">
         {(session.exercises||[]).map((e:any,i:number)=><div key={`${e.name}-${i}`}>
@@ -565,18 +592,18 @@ function GenericSportSession({session,date}:{session:any;date:string}){
   </div>;
 }
 
-function SessionHeader({session,date}:{session:any;date:string}){
+function SessionHeader({session,date,showDetails=true}:{session:any;date:string;showDetails?:boolean}){
   return <div className="session-detail-head">
     <div>
       <div className="eyebrow">{DAY_LONG[session.dayOfWeek]} • {fmtDate(date)}</div>
       <h2>{session.title||`${session.modality} • ${session.sessionType}`}</h2>
-      <p>{cleanSessionDetails(session.details)}</p>
+      {showDetails&&cleanSessionDetails(session.details)&&<p>{cleanSessionDetails(session.details)}</p>}
     </div>
     <Pill>{session.sessionType}</Pill>
   </div>;
 }
 
-function RestTimer({storageKey}:{storageKey:string}){
+function RestTimer({storageKey,sessionLabel}:{storageKey:string;sessionLabel:string}){
   type TimerState={valueAtReference:number;referenceAt:number|null;running:boolean;preset:number};
   const initial=():TimerState=>{
     try{
@@ -628,32 +655,36 @@ function RestTimer({storageKey}:{storageKey:string}){
     });
   }
 
-  return <div className="rest-timer">
-    <div>
-      <small>Timer de descanso</small>
-      <strong className={value<0?"negative":""}>{formatTimer(value)}</strong>
+  return <div className="rest-timer pwa-style">
+    <div className="rest-timer-top">
+      <span className="rest-timer-title">⏱ Descanso • {sessionLabel}</span>
+      <span className="rest-timer-status">{state.running?"Rodando":value===state.preset?"Pronto":"Pausado"}</span>
     </div>
-    <div className="timer-presets">
-      {[60,90,120].map(v=><button key={v} onClick={()=>preset(v)}>{v}s</button>)}
-    </div>
-    <div className="timer-actions">
-      <button onClick={state.running?pause:play}>{state.running?"Parar":"▶ Play"}</button>
-      <button onClick={reset}>Reiniciar</button>
-      <button onClick={add30}>+30s</button>
+    <div className="rest-timer-main">
+      <strong className={`rest-display ${value<0?"negative":""}`}>{formatTimer(value)}</strong>
+      <div className="rest-timer-controls">
+        <div className="timer-presets">
+          {[60,90,120].map(v=><button key={v} className={state.preset===v?"active":""} onClick={()=>preset(v)}>{v}s</button>)}
+        </div>
+        <div className="timer-actions">
+          <button className="primary" onClick={state.running?pause:play}>{state.running?"Parar":"▶ Play"}</button>
+          <button onClick={reset}>Reiniciar</button>
+          <button className="add" onClick={add30}>+30s</button>
+        </div>
+      </div>
     </div>
   </div>;
 }
 
-function ExerciseList({exercises,canChange,onRemove,onReorder}:{exercises:any[];canChange:boolean;onRemove:(index:number)=>void;onReorder:(from:number,to:number)=>void}){
+function ExerciseList({exercises,canChange,editing,onRemove,onReorder,onReorderCommit}:{exercises:any[];canChange:boolean;editing:boolean;onRemove:(index:number)=>void;onReorder:(from:number,to:number)=>void;onReorderCommit:()=>void}){
   const drag=useRef<{from:number;current:number}|null>(null);
 
   function pointerDown(e:ReactPointerEvent<HTMLButtonElement>,index:number){
-    if(!canChange)return;
+    if(!canChange||!editing)return;
     drag.current={from:index,current:index};
     e.currentTarget.setPointerCapture(e.pointerId);
     document.body.classList.add("is-reordering");
   }
-
   function pointerMove(e:ReactPointerEvent<HTMLButtonElement>){
     if(!drag.current)return;
     const el=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>("[data-exercise-index]");
@@ -663,22 +694,36 @@ function ExerciseList({exercises,canChange,onRemove,onReorder}:{exercises:any[];
     onReorder(drag.current.current,target);
     drag.current.current=target;
   }
-
   function pointerUp(){
+    const hadDrag=!!drag.current;
     drag.current=null;
     document.body.classList.remove("is-reordering");
+    if(hadDrag)onReorderCommit();
   }
 
-  return <div className={`exercise-table ${canChange?"reorderable":""}`}>
-    <div className="exercise-table-header">
-      {canChange&&<span/>}<span>Exercício</span><span>Séries × reps</span><span>Descanso / duração</span>{canChange&&<span/>}
+  return <div className={`exercise-sheet-table ${editing?"editing":"viewing"}`}>
+    {editing&&<div className="exercise-sheet-edit-hint">⠿ Arraste pelo puxador para reordenar esta sessão.</div>}
+    <div className="exercise-sheet-header">
+      {editing&&<span/>}
+      <span>Exercício</span>
+      <span>Séries × reps</span>
+      <span>Descanso</span>
+      {editing&&<span/>}
     </div>
-    {exercises.map((e:any,j:number)=><div className={`exercise-row ${canChange?"editable-row draggable-row":""}`} key={`${e.name}-${j}`} data-exercise-index={j}>
-      {canChange&&<button className="drag-handle" aria-label={`Reordenar ${e.name}`} onPointerDown={ev=>pointerDown(ev,j)} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp}>⋮⋮</button>}
-      <div><strong>{e.name}</strong><small>{e.notes}</small></div>
-      <span>{e.sets} × {e.reps}</span>
-      <span>{e.restSeconds?`${e.restSeconds}s`:e.durationMinutes?`${e.durationMinutes} min`:"—"}</span>
-      {canChange&&<button className="remove-exercise" onClick={()=>onRemove(j)} aria-label={`Remover ${e.name}`}>×</button>}
+    {exercises.map((exercise:any,index:number)=><div className="exercise-sheet-row" key={`${exercise.name}-${index}`} data-exercise-index={index}>
+      {editing&&<button
+        className="playlist-grip visible"
+        aria-label={`Arrastar ${exercise.name}`}
+        title="Arraste para reordenar"
+        onPointerDown={event=>pointerDown(event,index)}
+        onPointerMove={pointerMove}
+        onPointerUp={pointerUp}
+        onPointerCancel={pointerUp}
+      >⠿</button>}
+      <div className="exercise-name-cell"><strong>{exercise.name}</strong>{exercise.notes&&editing&&<small>{exercise.notes}</small>}</div>
+      <span>{exercise.sets} × {exercise.reps}</span>
+      <span>{exercise.restSeconds?`${exercise.restSeconds}s`:exercise.durationMinutes?`${exercise.durationMinutes} min`:"—"}</span>
+      {editing&&<button className="remove-exercise compact-remove" onClick={()=>onRemove(index)} aria-label={`Remover ${exercise.name}`}>×</button>}
     </div>)}
   </div>;
 }
@@ -748,6 +793,7 @@ function sessionTabLabel(session:any){
   if(session.modality==="Musculação")return session.sessionType;
   return session.sessionType||session.modality;
 }
+function tabLabel(modality:string){return modality==="Musculação"?"Musculação":modality;}
 function modalityIcon(modality:string){
   const icons:Record<string,string>={
     "Musculação":"🏋️",
@@ -792,14 +838,12 @@ function fmtShortDate(iso:string){
   const [,m,d]=iso.slice(0,10).split("-");
   return `${d}/${m}`;
 }
-function cleanSummary(value:string){
-  return value
-    .replace(/^Rascunho de /i,"Plano de ")
-    .replace(/\bconstancia\b/gi,"constância")
-    .replace(/\bsaude\b/gi,"saúde")
-    .replace(/\bmusculo\b/gi,"músculo")
-    .replace(/\bmusculos\b/gi,"músculos");
+function displayPlanTitle(value?:string){
+  if(!value)return "";
+  if(/Projeto\s+21K/i.test(value))return "Projeto Meia Maratona · 21,1 km";
+  return value.replace(/Projeto Meia Maratona\s*[-•·]?\s*21,1\s*km/i,"Projeto Meia Maratona · 21,1 km").replace(/\b21K\b/gi,"21 km");
 }
+
 function cleanSessionDetails(value:string){
   return String(value||"")
     .replace(/Rascunho automático;?\s*/gi,"")
@@ -853,3 +897,6 @@ function formatTimer(seconds:number){
   const sec=abs%60;
   return `${negative?"-":""}${String(min).padStart(2,"0")}:${String(sec).padStart(2,"0")}`;
 }
+
+function planVersionLabel(value:string){return ({PUBLISHED:"Publicado",UNDER_REVIEW:"Em revisão",DRAFT:"Rascunho",DRAFT_AI:"Rascunho IA",ARCHIVED:"Arquivado"} as Record<string,string>)[value]||value}
+function formatVersionDate(value:string){if(!value)return "—";const date=new Date(value.includes("T")?value:`${value.replace(" ","T")}Z`);return Number.isNaN(date.getTime())?value:new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"}).format(date)}

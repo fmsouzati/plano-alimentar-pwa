@@ -23,9 +23,10 @@ async function show(title:string,body:string,tag:string){
   try{
     if("serviceWorker" in navigator){
       const reg=await navigator.serviceWorker.getRegistration();
-      if(reg){await reg.showNotification(title,{body,tag,icon:"/icon.svg",badge:"/icon.svg"});return;}
+      if(reg){await reg.showNotification(title,{body,tag,icon:"/icon.svg",badge:"/icon.svg",data:{url:"/app/nutrition"}});return;}
     }
-    new Notification(title,{body,tag,icon:"/icon.svg"});
+    const notification=new Notification(title,{body,tag,icon:"/icon.svg",data:{url:"/app/nutrition"}});
+    notification.onclick=()=>{window.focus();window.location.href="/app/nutrition";notification.close()};
   }catch(err){console.warn("Falha ao exibir notificação nutricional",err)}
 }
 function bodyAtStart(event:EventItem){

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { Button, Card, Empty, Pill, Shell } from "../components";
-import { get } from "../lib/api";
+import { Button, Card, Empty, Shell } from "../components";
+import { get, post } from "../lib/api";
 import { navigate } from "../lib/router";
 import { useAuth } from "../lib/auth";
 import { useAppMode } from "../lib/app-mode";
+import { promptInstallApp } from "../lib/pwa-install";
+import { enableTrainingNotifications, trainingNotificationPermission } from "../lib/training-notifications";
 
 const dayName=(n:number)=>["","Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"][n]||"Hoje";
 const fmt=(iso?:string)=>{
@@ -21,7 +23,14 @@ export function DashboardPage() {
   const admin=!!user?.roles.includes("ADMIN_MASTER");
   const {mode}=useAppMode(trainer,athlete);
 
-  useEffect(()=>{get("/api/dashboard").then(setData).catch(console.error)},[]);
+  useEffect(()=>{
+    let active=true;
+    const refreshDashboard=()=>{if(document.visibilityState!=="visible")return;Promise.all([get("/api/dashboard"),athlete?get("/api/intake").catch(()=>({requests:[]})):Promise.resolve({requests:[]})]).then(([next,intake])=>{if(active)setData({...next,intakeRequests:intake.requests})}).catch(console.error)};
+    refreshDashboard();
+    const timer=window.setInterval(refreshDashboard,60000);
+    window.addEventListener("focus",refreshDashboard);document.addEventListener("visibilitychange",refreshDashboard);
+    return ()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",refreshDashboard);document.removeEventListener("visibilitychange",refreshDashboard)};
+  },[]);
   if(!data)return <Shell title="Início"><div className="skeleton tall"/></Shell>;
 
   if(!admin&&trainer&&athlete&&mode==="athlete"){
@@ -57,129 +66,172 @@ export function DashboardPage() {
 }
 
 function AthleteHome({data,firstName}:{data:any;firstName:string}){
-  const onboardingPending=!data.latestAssessment || !data.latestRoutine || !data.latestPlan;
   const cycle=data.cycle;
+  const [continuityNotice,setContinuityNotice]=useState<any>(data.continuityNotice||null);
+  const [relationshipNotice,setRelationshipNotice]=useState<any>(data.relationshipDecisionNotice||null);
+  const [trainingPermission,setTrainingPermission]=useState(()=>trainingNotificationPermission());
+  const [trainingMessage,setTrainingMessage]=useState("");
+
+  async function closeContinuityNotice(){
+    if(!continuityNotice?.id)return;
+    await post(`/api/notifications/${continuityNotice.id}/read`,{});
+    setContinuityNotice(null);
+  }
+
+  async function findAnotherTrainer(){
+    await closeContinuityNotice();
+    navigate("/app/directory");
+  }
+
+  async function closeRelationshipNotice(){
+    if(!relationshipNotice?.id)return;
+    await post(`/api/notifications/${relationshipNotice.id}/read`,{});
+    setRelationshipNotice(null);
+  }
+
+  async function handleRelationshipNoticeAction(){
+    const rejected=relationshipNotice?.notification_type==="TRAINER_LINK_REJECTED";
+    await closeRelationshipNotice();
+    navigate(rejected?"/app/directory":"/app");
+  }
+
+  async function enableTrainingReminder(){
+    const message=await enableTrainingNotifications();
+    setTrainingMessage(message);
+    setTrainingPermission(trainingNotificationPermission());
+  }
 
   const todayLabel=(()=>{
-    if(!cycle)return "Seu plano ainda não começou";
+    if(!cycle)return "Aguardando prescrição";
     const sessions=cycle.todaySessions||[];
     if(!sessions.length)return "Recuperação / sem sessão programada";
-    return sessions.map((s:any)=>s.title||`${s.modality} • ${s.sessionType}`).join(" + ");
+    return sessions.map((session:any)=>session.title||`${session.modality} • ${session.sessionType}`).join(" + ");
   })();
 
   function openToday(){
-    if(!cycle)return navigate("/app/plan");
-    const target=cycle.todaySessions?.find((s:any)=>s.modality!=="Descanso")||cycle.todaySessions?.[0];
+    if(!cycle)return;
+    const target=cycle.todaySessions?.find((session:any)=>session.modality!=="Descanso")||cycle.todaySessions?.[0];
     const params=new URLSearchParams({week:String(cycle.currentWeek),day:String(cycle.todayDayOfWeek)});
     if(target?.modality)params.set("modality",target.modality);
     if(target?.sessionType)params.set("session",target.sessionType);
     navigate(`/app/plan?${params.toString()}`);
   }
 
-  return <div className="stack">
-    <section className="athlete-home-hero">
-      <div className="athlete-home-kicker">{cycle ? `${cycle.durationWeeks} semanas • ${cycle.phase?.name||"Ciclo atual"}` : "Seu ciclo de treino"}</div>
-      <h1>{cycle?.identityTitle||"Atleta"} <span>{firstName}</span></h1>
-      <p>{cycle?.modalities?.length?`${cycle.modalities.join(", ")} e recuperação organizados no mesmo plano.`:"Avaliação, rotina, treino e evolução no mesmo lugar."}</p>
-      {cycle&&<CycleProgress cycle={cycle}/>}
+  return <div className="stack athlete-home-clean">
+    <section className="athlete-home-hero athlete-home-reference">
+      {cycle&&<div className="athlete-home-kicker">{`CICLO ATUAL • ${cycle.durationWeeks} SEMANAS`}</div>}
+      <h1>Atleta <span>{firstName}</span></h1>
+      {cycle&&<p>Treino, alimentação e evolução no mesmo lugar.</p>}
+      {cycle&&<CycleProgress cycle={cycle}/>} 
     </section>
 
-    {onboardingPending&&<div className="stack section-gap">
-      <div className="section-title"><h2>Próximos passos</h2></div>
-      <Card>
-        <Task done={!!data.latestAssessment} title="Anamnese e avaliação" text={data.latestAssessment?"Avaliação registrada.":"Conte histórico, objetivos, cuidados e medidas."} action={()=>navigate("/app/assessment")}/>
-        <Task done={!!data.latestRoutine} title="Rotina esportiva" text={data.latestRoutine?`Sua rotina está salva.`:"Defina modalidades, dias e tipos de treino."} action={()=>navigate("/app/routine")}/>
-        <Task done={!!data.latestPlan} title="Plano de treino" text={data.latestPlan?data.latestPlan.title:"Gere seu primeiro ciclo."} action={()=>navigate("/app/plan")}/>
-      </Card>
-    </div>}
-
-    {!onboardingPending&&<>
-      <AthleteShortcuts cycle={cycle}/>
-      <button className="today-training-card" onClick={openToday}>
-        <div className="today-training-date">
-          <small>Hoje • {dayName(cycle?.todayDayOfWeek||0)}</small>
-          <strong>{todayLabel}</strong>
-          {cycle?.phase?.focus&&<span>{cycle.phase.focus}</span>}
+    {continuityNotice&&<Card className="trainer-exit-notice">
+      <div className="trainer-exit-icon">↗</div>
+      <div className="grow">
+        <div className="eyebrow">ACOMPANHAMENTO</div>
+        <h2>{continuityNotice.title}</h2>
+        <p>{continuityNotice.body}</p>
+        <div className="actions">
+          <Button variant="secondary" onClick={()=>void closeContinuityNotice()}>Entendi</Button>
+          <Button onClick={()=>void findAnotherTrainer()}>Encontrar outro Personal</Button>
         </div>
-        <span className="today-training-arrow">›</span>
-      </button>
-      <WeekStrip cycle={cycle}/>
-    </>}
+      </div>
+    </Card>}
 
-    <Card className="section-gap">
-      <div className="section-title"><h2>Acompanhamento</h2>{data.relationship&&<Pill active>{relationshipLabel(data.relationship.status)}</Pill>}</div>
+    {relationshipNotice&&<Card className={`relationship-decision-notice ${relationshipNotice.notification_type==="TRAINER_LINK_REJECTED"?"rejected":"accepted"}`}>
+      <div className="grow">
+        <div className="eyebrow">ACOMPANHAMENTO</div>
+        <h2>{relationshipNotice.title}</h2>
+        <p>{relationshipNotice.body}</p>
+        <div className="actions">
+          <Button variant="secondary" onClick={()=>void closeRelationshipNotice()}>Entendi</Button>
+          <Button onClick={()=>void handleRelationshipNoticeAction()}>
+            {relationshipNotice.notification_type==="TRAINER_LINK_REJECTED"?"Encontrar outro Personal":"Ver acompanhamento"}
+          </Button>
+        </div>
+      </div>
+    </Card>}
+
+    {cycle
+      ? <>
+          <AthleteShortcuts cycle={cycle}/>
+          <button className="today-training-card" onClick={openToday}>
+            <div className="today-training-date">
+              <small>Hoje</small>
+              <strong>{todayLabel}</strong>
+            </div>
+            <span className="today-training-arrow">›</span>
+          </button>
+          {trainingPermission!=="granted"&&trainingPermission!=="unsupported"&&<button className="training-reminder-activate" onClick={()=>void enableTrainingReminder()}>
+            🔔 Ativar lembrete diário do treino
+          </button>}
+          {trainingMessage&&<small className="training-reminder-message">{trainingMessage}</small>}
+        </>
+      : <Card className="athlete-awaiting-plan">
+          {!data.intakeRequests?.length&&<div className="eyebrow">PRÓXIMO PASSO</div>}
+          <h2>Aguardando prescrição do Personal</h2>
+          <p className="muted">Seu Personal pode solicitar sua avaliação e rotina para preparar a prescrição.</p>
+          {!data.relationship&&<Button onClick={()=>navigate("/app/directory")}>Encontrar Personal</Button>}
+        </Card>}
+
+    {(data.intakeRequests||[]).map((q:any)=><button key={q.id} className="card intake-link intake-pending" onClick={()=>navigate(`/app/intake?request=${encodeURIComponent(q.id)}&kind=${q.kind}`)}><strong>{q.kind==="ASSESSMENT"?"Solicitação de avaliação":"Solicitação de rotina"}</strong><small>Preencher e enviar ao seu Personal ›</small></button>)}
+    <Card className="section-gap compact-followup">
+      <div className="section-title"><h2>Personal Trainer</h2></div>
       {data.relationship
-        ? <div className="relationship"><div><strong>{data.relationship.trainer_name}</strong><small>Seu Personal • código {data.relationship.trainer_code}</small></div><Button variant="secondary" onClick={()=>navigate("/app/directory")}>Ver perfil</Button></div>
-        : <Empty title="Você está sem Personal" text="Pode continuar por conta própria ou buscar um profissional na plataforma." action={<Button onClick={()=>navigate("/app/directory")}>Encontrar Personal</Button>}/>}
+        ? <div className="relationship">
+            <div>
+              <strong>{data.relationship.trainer_name}</strong>
+              <small>{data.relationship.status==="PENDING"?"Solicitação aguardando análise":"Personal responsável"}</small>
+            </div>
+            <button type="button" className="linked-trainer-avatar" aria-label={`Ver perfil de ${data.relationship.trainer_name}`} onClick={()=>navigate(`/app/directory?trainer=${encodeURIComponent(data.relationship.trainer_user_id)}`)}>{data.relationship.trainer_photo?<img src={data.relationship.trainer_photo} alt=""/>:String(data.relationship.trainer_name||"PT").split(/\s+/).slice(0,2).map((n:string)=>n[0]).join("").toUpperCase()}</button>
+          </div>
+        : <Empty title="Sem Personal vinculado" text="Conecte-se a um profissional para receber novas avaliações e prescrições." action={<Button onClick={()=>navigate("/app/directory")}>Encontrar Personal</Button>}/>} 
     </Card>
   </div>;
 }
 
 function TrainerHome({data,firstName}:{data:any;firstName:string}){
-  const cycle=data.cycle;
   const pending=data.pendingRelationships?.results||[];
   const active=data.activeAthletes?.results||[];
 
-  return <div className="stack">
+  return <div className="stack trainer-work-home">
     <section className="trainer-home-hero">
       <div>
-        <div className="athlete-home-kicker">VISÃO DO PERSONAL</div>
+        <div className="athlete-home-kicker">WORKSPACE PROFISSIONAL</div>
         <h1>Olá, <span>{firstName}</span></h1>
-        <p>Gerencie seus alunos sem deixar seu próprio treino de lado.</p>
+        <p>Avalie, organize a rotina e prescreva o treino dos seus alunos.</p>
       </div>
       <Button onClick={()=>navigate("/app/trainer")}>Abrir alunos</Button>
-      {cycle&&<CycleProgress cycle={cycle}/>}
     </section>
 
-    <div className="trainer-home-shortcuts">
-      <Shortcut icon="👥" tone="students" title="Meus alunos" text={`${active.length} ativo${active.length===1?"":"s"} • ${pending.length} pendente${pending.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer")}/>
-      <Shortcut icon="🏋️" tone="training" title="Meu treino" text={cycle?`Semana ${cycle.currentWeek} de ${cycle.durationWeeks}`:"Monte seu próprio plano"} onClick={()=>navigate("/app/plan")}/>
-      <Shortcut icon="🍽️" tone="food" title="Minha alimentação" text="Rotina alimentar e hidratação" onClick={()=>navigate("/app/nutrition")}/>
-      <Shortcut icon="📈" tone="progress" title="Minha evolução" text="Avaliações e histórico pessoal" onClick={()=>navigate("/app/evolution")}/>
-      <Shortcut icon="🩺" tone="assessment" title="Minha avaliação" text="Anamnese e reavaliações" onClick={()=>navigate("/app/assessment")}/>
-      <Shortcut icon="⚙️" tone="profile" title="Perfil profissional" text="Foto, modalidades e credenciais" onClick={()=>navigate("/app/profile")}/>
+    <div className="trainer-home-shortcuts professional-shortcuts">
+      <Shortcut icon="👥" tone="students" title="Meus alunos" text={`${active.length} ativo${active.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer")}/>
+      <Shortcut icon="📨" tone="assessment" title="Solicitações" text={`${pending.length} pendente${pending.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer?action=requests")}/>
     </div>
 
     <Card>
       <div className="section-title">
-        <div><div className="eyebrow">CARTEIRA</div><h2>Seus alunos</h2></div>
+        <div><h2>Alunos</h2></div>
         <Button variant="secondary" onClick={()=>navigate("/app/trainer")}>Ver todos</Button>
       </div>
-
-      {pending.length>0&&<div className="trainer-home-alert">
-        <strong>{pending.length} solicitação{pending.length===1?"":"ões"} aguardando sua análise</strong>
-        <button onClick={()=>navigate("/app/trainer")}>Revisar agora</button>
-      </div>}
-
+      {pending.length>0&&<div className="trainer-home-alert"><strong>{pending.length} solicitação{pending.length===1?"":"ões"} aguardando análise</strong><button onClick={()=>navigate("/app/trainer")}>Revisar</button></div>}
       {active.length
-        ? <div className="trainer-home-athletes">{active.slice(0,4).map((a:any)=><div className="trainer-home-athlete" key={a.athlete_user_id}>
-            <div className="avatar">{a.photo_url?<img src={a.photo_url} alt=""/>:<span>{`${a.first_name?.[0]||""}${a.last_name?.[0]||""}`}</span>}</div>
-            <div className="grow">
-              <strong>{a.first_name} {a.last_name}</strong>
-              <small>{a.latest_assessment_date?`Última avaliação: ${fmt(a.latest_assessment_date)}`:"Avaliação ainda não registrada"}</small>
-              <small>{a.plan_status==="ACTIVE"?"Plano ativo":"Plano em preparação"}</small>
-            </div>
-            <Button variant="secondary" onClick={()=>navigate(`/app/athlete?athlete=${a.athlete_user_id}`)}>Abrir</Button>
+        ? <div className="trainer-home-athletes">{active.slice(0,4).map((athlete:any)=><div className="trainer-home-athlete" key={athlete.athlete_user_id}>
+            <div className="avatar">{athlete.photo_url?<img src={athlete.photo_url} alt=""/>:<span>{`${athlete.first_name?.[0]||""}${athlete.last_name?.[0]||""}`}</span>}</div>
+            <div className="grow"><strong>{athlete.first_name} {athlete.last_name}</strong><small>{athlete.latest_assessment_date?`Avaliação: ${fmt(athlete.latest_assessment_date)}`:"Sem avaliação profissional"}</small><small>{athlete.plan_status==="ACTIVE"?"Treino ativo":"Prescrição pendente"}</small></div>
+            <Button variant="secondary" onClick={()=>navigate(`/app/athlete?athlete=${athlete.athlete_user_id}`)}>Abrir</Button>
           </div>)}</div>
-        : <Empty title="Nenhum aluno ativo" text="Quando você aceitar um vínculo, o aluno aparece aqui."/>}
+        : <Empty title="Nenhum aluno ativo" text="Aceite um vínculo para iniciar o acompanhamento."/>}
     </Card>
-
-    {!cycle&&<Card>
-      <div className="section-title"><div><div className="eyebrow">VOCÊ TAMBÉM É ATLETA</div><h2>Quer montar seu próprio treino?</h2></div></div>
-      <p className="muted">Seu perfil profissional continua separado da sua rotina pessoal. Você pode usar o mesmo app para treinar e acompanhar seus alunos.</p>
-      <Button onClick={()=>navigate("/app/assessment")}>Começar minha avaliação</Button>
-    </Card>}
   </div>;
 }
 
 function AthleteShortcuts({cycle}:{cycle:any}){
   return <div className="athlete-shortcuts section-gap">
-    <Shortcut icon="🍽️" tone="food" title="Plano Alimentar" text="Refeições, macros e rotina alimentar" onClick={()=>navigate("/app/nutrition")}/>
-    <Shortcut icon="🏋️" tone="training" title="Treinos" text="Semana, musculação e outras modalidades" onClick={()=>navigate(`/app/plan?week=${cycle?.currentWeek||1}`)}/>
-    <Shortcut icon="🏃" tone="run" title="Corridas" text="Sessões de corrida do ciclo atual" onClick={()=>navigate(`/app/plan?week=${cycle?.currentWeek||1}&modality=Corrida`)}/>
-    <Shortcut icon="🌿" tone="guide" title="Guia Flexível 80/20" text="Estratégias e substituições práticas" onClick={()=>navigate("/app/guide")}/>
-    <Shortcut icon="💧" tone="water" title="Hidratação" text="Meta diária e lembretes" onClick={()=>navigate("/app/hydration")}/>
-    <Shortcut icon="📈" tone="progress" title="Progresso" text="Avaliações, histórico e evolução" onClick={()=>navigate("/app/evolution")}/>
+    <Shortcut icon="🍽️" tone="food" title="Plano Alimentar" text="Refeições e macros" onClick={()=>navigate("/app/nutrition")}/>
+    <Shortcut icon="🏋️" tone="training" title="Treinos" text="Ficha e sessões da semana" onClick={()=>navigate(`/app/plan?week=${cycle?.currentWeek||1}`)}/>
+    <Shortcut icon="🌿" tone="guide" title="Guia Flexível 80/20" text="Substituições práticas" onClick={()=>navigate("/app/guide")}/>
+    <Shortcut icon="📈" tone="progress" title="Evolução" text="Histórico e medidas" onClick={()=>navigate("/app/evolution")}/>
   </div>;
 }
 
@@ -220,7 +272,6 @@ function shortSession(session:any){
   if(session.modality==="Descanso")return "Descanso";
   return session.modality||session.sessionType||"Treino";
 }
-function relationshipLabel(status:string){return ({ACTIVE:"Ativo",PENDING:"Aguardando Personal",TRANSITION:"Em transição"} as Record<string,string>)[status]||status;}
 function Shortcut({icon,tone,title,text,onClick}:{icon:string;tone:string;title:string;text:string;onClick:()=>void}){return <button className={`athlete-shortcut ${tone}`} onClick={onClick}><span className="shortcut-icon">{icon}</span><strong>{title}</strong><small>{text}</small></button>;}
 function Task({done,title,text,action}:{done:boolean;title:string;text:string;action:()=>void}){return <div className="task-row"><div className={`task-icon ${done?"done":""}`}>{done?"✓":"○"}</div><div className="grow"><strong>{title}</strong><small>{text}</small></div><Button variant="secondary" onClick={action}>{done?"Ver":"Preencher"}</Button></div>;}
 function Metric({value,label}:{value:number;label:string}){return <div className="metric-card"><strong>{value}</strong><span>{label}</span></div>;}

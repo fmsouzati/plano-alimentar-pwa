@@ -67,3 +67,43 @@ Se o usuário for Personal e também quiser treinar no app:
 
 Não criar contas duplicadas para a mesma pessoa apenas para trocar de papel.
 A interface permite alternar explicitamente entre `Meu treino` e `Meus alunos`.
+
+## 2026-12-03 — Saída imediata do Personal e continuidade do atleta
+Quando um Personal encerra a conta no mesmo dia:
+- a conta profissional deixa de operar imediatamente;
+- os vínculos ativos são encerrados;
+- o atleta mantém plano, avaliações, evolução e histórico;
+- o atleta recebe uma notificação de continuidade;
+- a Home mostra o aviso por até 7 dias ou até o usuário escolher uma ação;
+- o atleta pode continuar independente ou buscar outro Personal;
+- o evento é preservado na linha do tempo.
+
+`TRANSITION` continua disponível para encerramentos realmente programados para uma data futura, mas não é usado para simular atividade após uma exclusão imediata.
+
+## 2026-12-04 — autoria profissional
+
+- O atleta deixa de criar avaliação, rotina e plano de treino.
+- O Personal é o autor da anamnese/avaliação esportiva, rotina e prescrição de treino.
+- O atleta continua dono do histórico e pode personalizar apenas a execução de uma sessão quando essa função existir.
+- IA de interpretação e geração pertence ao workspace profissional.
+- A arquitetura futura deve permitir Nutricionista com autoria exclusiva do domínio de alimentação, mantendo o mesmo atleta como centro dos dados.
+
+
+## Iteração 31: coleta remota e prescrição manual
+
+- A solicitação é vinculada ao ID do relacionamento ativo, com tipos independentes ASSESSMENT e ROUTINE. Existe no máximo uma pendência de cada tipo por vínculo. O atleta vê somente as próprias pendências e só pode enviá-las uma vez.
+- A avaliação remota utiliza o formulário e as validações de composição já existentes; o registro tem autoria do atleta e marca de proveniência `reportedByAthlete`. O profissional responsável pode revisar, editar e excluir conforme as regras existentes de histórico. Nenhum resultado é inferido sem medidas informadas.
+- A rotina declarada pelo atleta fica em `intake_requests.response_json`, não em `sport_routines`. O ciclo desejado é uma preferência e não uma prescrição automática. O personal define e salva a semana de treinamento manualmente.
+- O rascunho é salvo com origem MANUAL e status DRAFT, com exercícios inicialmente vazios. Uma versão ativa previamente publicada permanece acessível ao atleta enquanto o novo ciclo está em edição. A publicação continua sendo uma ação explícita do profissional.
+- A geração de planos por IA está suspensa nesta iteração. Os endpoints antigos de interpretação de rotina e áudio não são usados na interface.
+- A migração 0011 é aditiva; não altera avaliações ou prescrições já existentes.
+
+## Iteração 33: rotina mais rápida
+
+- Objetivo: reduzir o tempo de preenchimento da rotina pelo aluno para evitar desistência.
+- A rotina deixa de coletar alimentação e sono por dia. Sono e recuperação ficam somente na anamnese, evitando pergunta duplicada. Alimentação será tratada no domínio de nutrição.
+- `Cargo / ocupação` sai da rotina; a jornada de trabalho por dia é suficiente para o planejamento.
+- Estrutura disponível e preferências esportivas viram opções fixas (texto separado por vírgula em `equipment` e `preferences`), mantendo o formato de texto da API para compatibilidade.
+- O aluno salva um dia e pode copiá-lo para os dias ainda não preenchidos; dias já preenchidos nunca são sobrescritos pela cópia.
+- A API passou a aceitar rotinas sem `work`, `food` e `sleep`. Sem migração: os dados continuam em `intake_requests.response_json`.
+- Triagem: cada resposta `Sim` exige uma descrição no formulário, salva em `answers.screeningDetails` (somente para as perguntas marcadas como `Sim`, até 1000 caracteres). O backend não bloqueia avaliações antigas sem descrição.

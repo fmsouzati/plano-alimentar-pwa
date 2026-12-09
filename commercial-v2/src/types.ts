@@ -19,8 +19,12 @@ export type Trainer = {
   bio?: string;
   years_experience?: number;
   service_mode?: string;
+  service_region?: string;
   education_level?: string;
   degree_course?: string;
+  degree_institution?: string;
+  degree_status?: string;
+  postgraduate?: string;
   modalities: string[];
   cref_verified?: number;
 };

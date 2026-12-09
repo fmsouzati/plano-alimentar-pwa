@@ -30,7 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { const onFocus=()=>{void refresh().catch(()=>{})};onFocus();window.addEventListener("focus",onFocus);return()=>window.removeEventListener("focus",onFocus); }, []);
   const value = useMemo(() => ({ user, loading, refresh, logout }), [user, loading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

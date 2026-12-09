@@ -4,6 +4,54 @@ import { Button, Card, Field } from "../components";
 import { post } from "../lib/api";
 import { navigate } from "../lib/router";
 import { useAuth } from "../lib/auth";
+import { promptInstallApp } from "../lib/pwa-install";
+
+function EyeIcon({open}:{open:boolean}){
+  return open
+    ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 4.3A10.5 10.5 0 0112 4c5 0 8.5 4.2 9.5 6-.5.9-1.7 2.5-3.4 3.8M6.2 6.2C4.3 7.4 3 9.1 2.5 10c1 1.8 4.5 6 9.5 6 1 0 2-.2 2.9-.5"/></svg>
+    : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6S18 18 12 18 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/></svg>;
+}
+
+function PasswordInput({value,onChange,placeholder,autoComplete="current-password",required=true}:{value:string;onChange:(value:string)=>void;placeholder?:string;autoComplete?:string;required?:boolean}){
+  const [show,setShow]=useState(false);
+  return <div className="password-control">
+    <input value={value} onChange={e=>onChange(e.target.value)} type={show?"text":"password"} placeholder={placeholder} autoComplete={autoComplete} required={required}/>
+    <button type="button" className="password-toggle" onClick={()=>setShow(v=>!v)} aria-label={show?"Ocultar senha":"Mostrar senha"} title={show?"Ocultar senha":"Mostrar senha"}>
+      <EyeIcon open={show}/>
+    </button>
+  </div>;
+}
+
+async function shareApp(setMessage:(value:string)=>void){
+  const payload={
+    title:"Duke Personal",
+    text:"Duke Personal • Treino, evolução e acompanhamento esportivo em um só lugar.",
+    url:window.location.origin
+  };
+  try{
+    if(navigator.share){await navigator.share(payload);return}
+    await navigator.clipboard.writeText(`${payload.title}\n${payload.text}\n${payload.url}`);
+    setMessage("Link do Duke Personal copiado para compartilhar.");
+  }catch(err){
+    if((err as Error).name!=="AbortError")setMessage("Não foi possível abrir o compartilhamento neste dispositivo.");
+  }
+}
+
+function authMessageClass(message:string){
+  return /copiado|instala|Safari|tela de início|tela inicial|já está instalado/i.test(message)
+    ? "success-box"
+    : "error-box";
+}
+
+function AuthFooter({setMessage}:{setMessage:(value:string)=>void}){
+  async function install(){
+    setMessage(await promptInstallApp());
+  }
+  return <div className="auth-footer-actions">
+    <button type="button" className="auth-link compact" onClick={()=>void install()}>Instalar app</button>
+    <button type="button" className="auth-link compact" onClick={()=>void shareApp(setMessage)}>Compartilhar app</button>
+  </div>;
+}
 
 export function LoginPage() {
   const { refresh } = useAuth();
@@ -21,71 +69,200 @@ export function LoginPage() {
     } catch (err) { setMessage((err as Error).message); }
   }
 
-  return <div className="auth-page">
-    <div className="auth-brand">ATLETA</div>
-    <Card className="auth-card">
-      <div className="eyebrow">BEM-VINDO</div>
-      <h1>Entre na sua conta</h1>
-      <p className="muted">Treino, evolução e acompanhamento em uma única linha do tempo.</p>
-      <form className="stack" onSubmit={submit}>
-        <Field label="E-mail"><input value={email} onChange={e=>setEmail(e.target.value)} type="email" placeholder="voce@email.com" required /></Field>
-        <Field label="Senha"><input value={password} onChange={e=>setPassword(e.target.value)} type="password" placeholder="Sua senha" required /></Field>
-        {message && <div className="error-box">{message}</div>}
-        <Button type="submit">Entrar</Button>
-      </form>
-      <button className="auth-link" onClick={()=>navigate("/register")}>Ainda não tenho conta</button>
-    </Card>
+  return <div className="auth-page login-page">
+    <div className="auth-stage">
+      <div className="auth-brand-block">
+        <img className="login-mark" src="/icon.svg" alt=""/><div className="auth-brand">Duke Personal</div>
+      </div>
+
+      <Card className="auth-card login-card">
+        <div className="login-intro">
+          <div className="eyebrow">BEM-VINDO</div>
+          <h1>Entre na sua conta</h1>
+          <p className="muted">Acesse seu treino, alimentação e evolução.</p>
+        </div>
+
+        <form className="stack login-form" onSubmit={submit}>
+          <Field label="E-mail"><input value={email} onChange={e=>setEmail(e.target.value)} type="email" placeholder="voce@email.com" autoComplete="email" required /></Field>
+          <Field label="Senha"><PasswordInput value={password} onChange={setPassword} placeholder="Sua senha"/></Field>
+          <div className="login-support-row">
+            
+            <button type="button" className="auth-link inline" onClick={()=>navigate("/forgot-password")}>Esqueci minha senha</button>
+          </div>
+          {message && <div className={authMessageClass(message)}>{message}</div>}
+          <Button type="submit" className="login-submit">Entrar</Button>
+        </form>
+
+        <div className="login-account-actions">
+          <span>Ainda não tem conta?</span>
+          <button className="auth-link compact" onClick={()=>navigate("/register")}>Criar conta</button>
+        </div>
+
+        <AuthFooter setMessage={setMessage}/>
+      </Card>
+    </div>
   </div>;
+}
+
+function maskBirthDate(value:string){
+  const digits=value.replace(/\D/g,"").slice(0,8);
+  if(digits.length<=2)return digits;
+  if(digits.length<=4)return `${digits.slice(0,2)}/${digits.slice(2)}`;
+  return `${digits.slice(0,2)}/${digits.slice(2,4)}/${digits.slice(4)}`;
+}
+
+function birthDateToIso(value:string){
+  if(!value.trim())return "";
+  const match=value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if(!match)return null;
+  const day=Number(match[1]),month=Number(match[2]),year=Number(match[3]);
+  const date=new Date(Date.UTC(year,month-1,day));
+  if(
+    date.getUTCFullYear()!==year||
+    date.getUTCMonth()!==month-1||
+    date.getUTCDate()!==day||
+    year<1900||
+    date.getTime()>Date.now()
+  )return null;
+  return `${String(year).padStart(4,"0")}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
 }
 
 export function RegisterPage() {
   const { refresh } = useAuth();
-  const [role, setRole] = useState<"ALUNO"|"PERSONAL_TRAINER">("ALUNO");
+  const [role, setRole] = useState<"ALUNO"|"PERSONAL_TRAINER"|null>(null);
   const [form, setForm] = useState({
-    firstName:"", lastName:"", email:"", password:"", birthDate:"", city:"", state:"MG"
+    firstName:"", lastName:"", email:"", password:"", birthDate:"", city:"", state:""
   });
   const [message, setMessage] = useState("");
   const update=(key:string,value:string)=>setForm(v=>({...v,[key]:value}));
 
+  function chooseRole(next:"ALUNO"|"PERSONAL_TRAINER"){
+    setRole(next);
+    setMessage("");
+    requestAnimationFrame(()=>{
+      document.getElementById("registration-form")?.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if(!role){setMessage("Escolha como você vai usar o app.");return}
+    const normalizedBirthDate=birthDateToIso(form.birthDate);
+    if(normalizedBirthDate===null){setMessage("Informe a data de nascimento no formato DD/MM/AAAA.");return}
     try {
       setMessage("");
-      await post("/api/auth/register", { ...form, role });
+      await post("/api/auth/register", { ...form, birthDate: normalizedBirthDate, role });
       await refresh();
-      navigate(role==="ALUNO" ? "/app" : "/app/profile");
+      navigate("/app");
     } catch (err) { setMessage((err as Error).message); }
   }
 
   return <div className="auth-page">
-    <div className="auth-brand">ATLETA</div>
-    <Card className="auth-card wide">
+    <div className="auth-brand">Duke Personal</div>
+    <Card className="auth-card wide register-card">
+      <button type="button" className="auth-back-button" onClick={()=>navigate("/login")}>‹ Voltar para o login</button>
       <div className="eyebrow">CRIAR CONTA</div>
-      <h1>Como você vai usar o app?</h1>
-      <div className="choice-grid two">
-        <button type="button" className={`choice ${role==="ALUNO"?"selected":""}`} onClick={()=>setRole("ALUNO")}>
+      <h1>{role?"Complete seu cadastro":"Como você vai usar o app?"}</h1>
+      {!role&&<p className="muted">Primeiro escolha seu perfil. Depois mostramos apenas os campos necessários para criar a conta.</p>}
+
+      <div className={`choice-grid two ${role?"registration-role-selected":""}`}>
+        <button type="button" className={`choice ${role==="ALUNO"?"selected":""}`} onClick={()=>chooseRole("ALUNO")}>
           <strong>Sou atleta/aluno</strong><small>Treino por conta própria ou com Personal.</small>
         </button>
-        <button type="button" className={`choice ${role==="PERSONAL_TRAINER"?"selected":""}`} onClick={()=>setRole("PERSONAL_TRAINER")}>
+        <button type="button" className={`choice ${role==="PERSONAL_TRAINER"?"selected":""}`} onClick={()=>chooseRole("PERSONAL_TRAINER")}>
           <strong>Sou treinador</strong><small>Quero testar o acompanhamento de alunos.</small>
         </button>
       </div>
-      <form className="stack" onSubmit={submit}>
+
+      {role&&<form id="registration-form" className="stack registration-form" onSubmit={submit}>
+        <div className="registration-role-summary">
+          <span>{role==="ALUNO"?"Conta de atleta/aluno":"Conta de treinador"}</span>
+          <button type="button" onClick={()=>setRole(null)}>Alterar perfil</button>
+        </div>
         <div className="form-grid">
           <Field label="Nome"><input value={form.firstName} onChange={e=>update("firstName",e.target.value)} required /></Field>
           <Field label="Sobrenome"><input value={form.lastName} onChange={e=>update("lastName",e.target.value)} required /></Field>
         </div>
-        <Field label="E-mail"><input value={form.email} onChange={e=>update("email",e.target.value)} type="email" required /></Field>
-        <Field label="Senha"><input value={form.password} onChange={e=>update("password",e.target.value)} type="password" placeholder="Mínimo de 8 caracteres" required /></Field>
+        <Field label="E-mail"><input value={form.email} onChange={e=>update("email",e.target.value)} type="email" autoComplete="email" required /></Field>
+        <Field label="Senha"><PasswordInput value={form.password} onChange={v=>update("password",v)} placeholder="Mínimo de 8 caracteres" autoComplete="new-password"/></Field>
         <div className="form-grid">
-          <Field label="Data de nascimento"><input value={form.birthDate} onChange={e=>update("birthDate",e.target.value)} type="date" /></Field>
-          <Field label="Cidade"><input value={form.city} onChange={e=>update("city",e.target.value)} placeholder="Belo Horizonte" /></Field>
+          <Field label="Data de nascimento"><input value={form.birthDate} onChange={e=>update("birthDate",maskBirthDate(e.target.value))} type="text" inputMode="numeric" autoComplete="bday" maxLength={10} placeholder="DD/MM/AAAA" /></Field>
+          <Field label="Cidade"><input value={form.city} onChange={e=>update("city",e.target.value)} placeholder="Sua cidade" autoComplete="address-level2" /></Field>
         </div>
-        <Field label="UF"><input value={form.state} onChange={e=>update("state",e.target.value.toUpperCase().slice(0,2))} maxLength={2} /></Field>
-        {message && <div className="error-box">{message}</div>}
-        <Button type="submit">Criar conta</Button>
-      </form>
+        <Field label="UF"><input value={form.state} onChange={e=>update("state",e.target.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,2))} maxLength={2} placeholder="UF" autoComplete="address-level1" /></Field>
+        {message && <div className={authMessageClass(message)}>{message}</div>}
+        <Button type="submit" className="register-submit">Criar conta</Button>
+      </form>}
+
+      {!role&&message&&<div className={authMessageClass(message)}>{message}</div>}
       <button className="auth-link" onClick={()=>navigate("/login")}>Já tenho conta</button>
+      <AuthFooter setMessage={setMessage}/>
+    </Card>
+  </div>;
+}
+
+export function ForgotPasswordPage(){
+  const [email,setEmail]=useState("");
+  const [message,setMessage]=useState("");
+  const [sent,setSent]=useState(false);
+
+  async function submit(e:FormEvent){
+    e.preventDefault();
+    try{
+      setMessage("");
+      const result=await post<any>("/api/auth/password-reset/request",{email});
+      setSent(true);
+      setMessage(result.message||"Solicitação registrada.");
+    }catch(err){setMessage((err as Error).message)}
+  }
+
+  return <div className="auth-page">
+    <div className="auth-brand">Duke Personal</div>
+    <Card className="auth-card">
+      <div className="eyebrow">RECUPERAR ACESSO</div>
+      <h1>Esqueceu sua senha?</h1>
+      <p className="muted">Informe o e-mail da conta. No beta, um Admin Master libera um link seguro e de uso único para você definir uma nova senha.</p>
+      <form className="stack" onSubmit={submit}>
+        <Field label="E-mail"><input value={email} onChange={e=>setEmail(e.target.value)} type="email" autoComplete="email" placeholder="voce@email.com" required/></Field>
+        {message&&<div className={sent?"success-box":"error-box"}>{message}</div>}
+        <Button type="submit">Solicitar recuperação</Button>
+      </form>
+      <button className="auth-link" onClick={()=>navigate("/login")}>Voltar para o login</button>
+    </Card>
+  </div>;
+}
+
+export function ResetPasswordPage(){
+  const token=new URLSearchParams(window.location.search).get("token")||"";
+  const [password,setPassword]=useState("");
+  const [confirm,setConfirm]=useState("");
+  const [message,setMessage]=useState("");
+  const [done,setDone]=useState(false);
+
+  async function submit(e:FormEvent){
+    e.preventDefault();
+    if(password.length<10){setMessage("A nova senha deve ter pelo menos 10 caracteres.");return}
+    if(password!==confirm){setMessage("A confirmação da senha não confere.");return}
+    try{
+      setMessage("");
+      await post("/api/auth/password-reset/confirm",{token,newPassword:password});
+      setDone(true);
+      setMessage("Senha redefinida. Agora você já pode entrar com a nova senha.");
+    }catch(err){setMessage((err as Error).message)}
+  }
+
+  return <div className="auth-page">
+    <div className="auth-brand">Duke Personal</div>
+    <Card className="auth-card">
+      <div className="eyebrow">NOVA SENHA</div>
+      <h1>Redefina sua senha</h1>
+      {!token?<div className="error-box">Este link de recuperação não contém um token válido.</div>:<form className="stack" onSubmit={submit}>
+        <Field label="Nova senha"><PasswordInput value={password} onChange={setPassword} placeholder="Mínimo de 10 caracteres" autoComplete="new-password"/></Field>
+        <Field label="Confirmar nova senha"><PasswordInput value={confirm} onChange={setConfirm} placeholder="Repita a nova senha" autoComplete="new-password"/></Field>
+        {message&&<div className={done?"success-box":"error-box"}>{message}</div>}
+        {!done&&<Button type="submit">Salvar nova senha</Button>}
+      </form>}
+      <button className="auth-link" onClick={()=>navigate("/login")}>{done?"Entrar na conta":"Voltar para o login"}</button>
     </Card>
   </div>;
 }

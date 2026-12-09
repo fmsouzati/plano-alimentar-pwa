@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { navigate } from "./lib/router";
 import { useAuth } from "./lib/auth";
@@ -39,43 +40,40 @@ export function Empty({ title, text, action }: { title: string; text: string; ac
   </div>;
 }
 
-export function Shell({ children, title }: { children: ReactNode; title: string }) {
+export function Shell({ children }: { children: ReactNode; title: string }) {
   const { user, logout } = useAuth();
   const isTrainer=!!user?.roles.includes("PERSONAL_TRAINER");
   const isAthlete=!!user?.roles.includes("ALUNO");
   const isAdmin=!!user?.roles.includes("ADMIN_MASTER");
   const dualRole=isTrainer&&isAthlete&&!isAdmin;
   const {mode,setMode}=useAppMode(isTrainer,isAthlete);
+  const path=window.location.pathname;
+  const showBack=path!=="/app";
+  const [profileMenuOpen,setProfileMenuOpen]=useState(false);
 
-  const links: Array<[string, string]> = [["/app", "Início"]];
+  type NavItem={href:string;label:string;icon:string};
+  let links:NavItem[]=[];
 
-  if (isAdmin) {
-    links.push(["/app/admin", "Admin"],["/app/profile", "Perfil"]);
-  } else if (dualRole && mode==="athlete") {
-    links.push(
-      ["/app/assessment", "Avaliação"],
-      ["/app/routine", "Rotina"],
-      ["/app/plan", "Treino"],
-      ["/app/evolution", "Evolução"],
-      ["/app/directory", "Personais"]
-    );
-  } else if (isTrainer) {
-    links.push(
-      ["/app/trainer", "Alunos"],
-      ["/app/plan", "Treino"],
-      ["/app/evolution", "Evolução"],
-      ["/app/profile", "Perfil"]
-    );
-  } else if (isAthlete) {
-    links.push(
-      ["/app/assessment", "Avaliação"],
-      ["/app/routine", "Rotina"],
-      ["/app/plan", "Treino"],
-      ["/app/evolution", "Evolução"],
-      ["/app/directory", "Personais"]
-    );
-  } else {
-    links.push(["/app/profile", "Perfil"]);
+  if(isAdmin){
+    links=[
+      {href:"/app",label:"Início",icon:"🏠"},
+      {href:"/app/admin",label:"Admin",icon:"🛠️"},
+      {href:"/app/profile",label:"Perfil",icon:"👤"}
+    ];
+  }else if(isTrainer&&(!dualRole||mode==="trainer")){
+    links=[
+      {href:"/app",label:"Início",icon:"🏠"},
+      {href:"/app/trainer",label:"Alunos",icon:"👥"},
+      {href:"/app/profile",label:"Perfil",icon:"👤"}
+    ];
+  }else if(isAthlete){
+    links=[
+      {href:"/app",label:"Início",icon:"🏠"},
+      {href:"/app/plan",label:"Treino",icon:"🏋️"},
+      {href:"/app/nutrition",label:"Alimentação",icon:"🍽️"}
+    ];
+  }else{
+    links=[{href:"/app",label:"Início",icon:"🏠"},{href:"/app/profile",label:"Perfil",icon:"👤"}];
   }
 
   function switchContext(next:"athlete"|"trainer"){
@@ -83,26 +81,51 @@ export function Shell({ children, title }: { children: ReactNode; title: string 
     if(window.location.pathname!=="/app")navigate("/app");
   }
 
+  function goBack(){
+    if(window.history.length>1){window.history.back();return}
+    navigate("/app");
+  }
+
+  function active(href:string){
+    const [target,query]=href.split("?");
+    if(path!==target)return false;
+    if(!query)return true;
+    return new URLSearchParams(window.location.search).toString()===query;
+  }
+
   return <div className="app-shell">
     <header className="topbar">
-      <button className="brand" onClick={() => navigate("/app")}>ATLETA</button>
-      <div className="topbar-title">{title}</div>
+      <div className="topbar-left">
+        {showBack&&<button className="back-button" onClick={goBack} aria-label="Voltar">‹</button>}
+        </div>
+      <button className="brand" onClick={() => navigate("/app")}>Duke Personal</button>
       <div className="topbar-actions">
         {dualRole&&<div className="context-switch">
           <button className={mode==="athlete"?"active":""} onClick={()=>switchContext("athlete")}>Meu treino</button>
           <button className={mode==="trainer"?"active":""} onClick={()=>switchContext("trainer")}>Meus alunos</button>
         </div>}
-        <button className="profile-bubble" onClick={() => navigate("/app/profile")} aria-label="Abrir perfil">
-          {user?.photoUrl ? <img src={user.photoUrl} alt=""/> : <span>{`${user?.firstName?.[0]||""}${user?.lastName?.[0]||""}`.toUpperCase()}</span>}
-        </button>
-        <button className="text-button" onClick={async () => { await logout(); navigate("/login"); }}>Sair</button>
+        <div className="profile-menu-wrap">
+          <button className="profile-bubble" onClick={()=>setProfileMenuOpen(value=>!value)} aria-label="Abrir menu do perfil" aria-expanded={profileMenuOpen}>
+            {user?.photoUrl ? <img src={user.photoUrl} alt=""/> : <span>{`${user?.firstName?.[0]||""}${user?.lastName?.[0]||""}`.toUpperCase()}</span>}
+          </button>
+          {profileMenuOpen&&<div className="profile-menu">
+            <button onClick={()=>{setProfileMenuOpen(false);navigate("/app/profile")}}>👤 Perfil</button>
+            <button className="profile-menu-logout" onClick={async()=>{
+              setProfileMenuOpen(false);
+              await logout();
+              window.history.replaceState({},"","/login");
+              navigate("/login");
+            }}>↪ Sair</button>
+          </div>}
+        </div>
+        <button className="text-button" onClick={async () => { await logout(); window.history.replaceState({},"","/login"); navigate("/login"); }}>Sair</button>
       </div>
     </header>
     <main className="page">{children}</main>
-    <nav className="bottom-nav">
-      {links.slice(0, 6).map(([href, label]) =>
-        <button key={href} className={window.location.pathname === href ? "active" : ""} onClick={() => navigate(href)}>{label}</button>
-      )}
+    <nav className={`bottom-nav nav-${links.length}`}>
+      {links.map(item=><button key={item.href} className={active(item.href)?"active":""} onClick={()=>navigate(item.href)}>
+        <span className="bottom-nav-icon">{item.icon}</span><span>{item.label}</span>
+      </button>)}
     </nav>
   </div>;
 }

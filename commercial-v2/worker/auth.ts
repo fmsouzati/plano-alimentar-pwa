@@ -20,7 +20,10 @@ async function sha256(value: string) {
   return bytesToBase64Url(new Uint8Array(digest));
 }
 
-export async function hashPassword(password: string, salt = randomToken(16)) {
+const PASSWORD_PBKDF2_ITERATIONS = 100000;
+const LEGACY_PASSWORD_PBKDF2_ITERATIONS = 210000;
+
+async function derivePasswordHash(password: string, salt: string, iterations: number) {
   const key = await crypto.subtle.importKey(
     "raw",
     encoder.encode(password),
@@ -29,16 +32,40 @@ export async function hashPassword(password: string, salt = randomToken(16)) {
     ["deriveBits"]
   );
   const derived = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: encoder.encode(salt), iterations: 210000, hash: "SHA-256" },
+    { name: "PBKDF2", salt: encoder.encode(salt), iterations, hash: "SHA-256" },
     key,
     256
   );
-  return { salt, hash: bytesToBase64Url(new Uint8Array(derived)) };
+  return bytesToBase64Url(new Uint8Array(derived));
+}
+
+export async function hashPassword(password: string, salt = randomToken(16)) {
+  const hash = await derivePasswordHash(password, salt, PASSWORD_PBKDF2_ITERATIONS);
+  return { salt, hash };
 }
 
 export async function verifyPassword(password: string, salt: string, expectedHash: string) {
-  const { hash } = await hashPassword(password, salt);
-  return hash === expectedHash;
+  const currentHash = await derivePasswordHash(
+    password,
+    salt,
+    PASSWORD_PBKDF2_ITERATIONS
+  );
+  if (currentHash === expectedHash) return true;
+
+  // Compatibilidade com contas locais criadas antes do hotfix.
+  // Alguns runtimes aceitam 210.000 iterações; o Cloudflare Workers atual
+  // deste staging limita PBKDF2 a 100.000. Se o runtime rejeitar o legado,
+  // tratamos como senha não correspondente sem derrubar o login.
+  try {
+    const legacyHash = await derivePasswordHash(
+      password,
+      salt,
+      LEGACY_PASSWORD_PBKDF2_ITERATIONS
+    );
+    return legacyHash === expectedHash;
+  } catch {
+    return false;
+  }
 }
 
 export async function createSession(env: Env, request: Request, userId: string) {
@@ -71,7 +98,7 @@ export async function currentUser(env: Env, request: Request): Promise<SessionUs
 
   const row = await env.DB.prepare(`
     SELECT u.id,u.email,u.first_name,u.last_name,s.expires_at,
-           COALESCE(tp.photo_url,ap.photo_url,u.photo_url) AS photo_url
+           COALESCE(NULLIF(u.photo_url,''),NULLIF(tp.photo_url,''),NULLIF(ap.photo_url,'')) AS photo_url
     FROM sessions s
     JOIN users u ON u.id=s.user_id
     LEFT JOIN athlete_profiles ap ON ap.user_id=u.id

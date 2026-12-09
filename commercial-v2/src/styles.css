@@ -41,6 +41,14 @@ small{display:block;color:var(--muted);line-height:1.35}
 .auth-card.wide{width:min(100%,650px)}
 .auth-brand{position:fixed;top:24px;left:30px;font-size:.8rem;font-weight:950;letter-spacing:.16em;color:var(--accent)}
 .auth-link{display:block;margin:15px auto 0;color:var(--accent);font-weight:750}
+.auth-link.inline{margin:0 0 0 auto;font-size:.78rem;text-align:right}
+.auth-link.compact{margin:0;font-size:.74rem}
+.auth-footer-actions{display:flex;justify-content:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.password-control{position:relative}
+.password-control input{padding-right:48px}
+.password-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:#64706f}
+.password-toggle:hover{background:var(--panel);color:var(--accent)}
+.password-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .choice-grid{display:grid;gap:8px;margin:14px 0}
 .choice-grid.two{grid-template-columns:1fr 1fr}
 .choice{border:1px solid var(--border);border-radius:16px;padding:14px;text-align:left;background:#fff}
@@ -470,3 +478,2546 @@ body.is-reordering{user-select:none;cursor:grabbing}
 @media(max-width:720px){.nutrition-metrics,.nutrition-macro-grid{grid-template-columns:1fr 1fr}.nutrition-event-list,.guide-grid,.hydration-list{grid-template-columns:1fr}}
 
 .routine-session-note{display:block;margin-top:6px;color:var(--muted);font-size:.72rem;line-height:1.4}
+
+/* Iteração 11 — recuperação de acesso */
+.reset-request-list{display:grid;margin-top:10px}
+.reset-request-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--border)}
+.reset-request-row:first-child{border-top:0}
+.reset-request-row strong,.reset-request-row small{display:block}
+.reset-link-box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:12px;padding:12px;border-radius:14px;background:var(--soft)}
+.reset-link-box small{grid-column:1/-1}
+.reset-link-box input{background:#fff}
+@media(max-width:700px){.reset-request-row{align-items:flex-start;flex-direction:column}.reset-request-row .btn{width:100%}.reset-link-box{grid-template-columns:1fr}.reset-link-box small{grid-column:auto}.reset-link-box .btn{width:100%}}
+
+/* Iteração 12 — fluxo de cadastro e instalação mobile */
+.registration-form{
+  scroll-margin-top:18px;
+  padding-top:4px;
+}
+.registration-role-summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background:#f8fafc;
+}
+.registration-role-summary span{
+  font-size:.82rem;
+  font-weight:800;
+  color:var(--primary);
+}
+.registration-role-summary button{
+  border:0;
+  background:transparent;
+  color:var(--accent);
+  font:inherit;
+  font-size:.78rem;
+  font-weight:800;
+  cursor:pointer;
+}
+.auth-footer-actions{
+  gap:16px;
+  flex-wrap:wrap;
+}
+
+@media(max-width:700px){
+  .auth-page{
+    align-items:flex-start;
+    padding-top:max(16px,env(safe-area-inset-top));
+    padding-bottom:max(22px,env(safe-area-inset-bottom));
+  }
+  .auth-card.wide{
+    width:100%;
+  }
+  .registration-role-selected{
+    grid-template-columns:1fr 1fr;
+  }
+  .registration-role-selected .choice{
+    padding:10px;
+  }
+}
+
+@media(max-width:430px){
+  .registration-role-selected{
+    grid-template-columns:1fr;
+  }
+  .registration-role-summary{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+}
+
+/* Iteração 13 — padronização mobile de treino e alimentação */
+html,body,#root{
+  width:100%;
+  max-width:100%;
+  overflow-x:hidden;
+}
+.app-shell,.page,.stack,.card,.training-page-heading,.training-cycle-card,.modality-view{
+  min-width:0;
+  max-width:100%;
+}
+.training-loading{
+  min-height:180px;
+  display:grid;
+  place-items:center;
+  align-content:center;
+  gap:8px;
+  color:var(--muted);
+}
+.training-loading strong{color:#22302e;font-size:.9rem}
+.training-loading small{font-size:.72rem}
+
+.exercise-main{min-width:0}
+.exercise-prescription{display:contents}
+.exercise-prescription>span>small{display:none}
+
+.nutrition-notification-card{padding:13px 14px}
+.nutrition-notification-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.nutrition-notification-row>div>strong{
+  display:block;
+  margin-top:2px;
+  font-size:.96rem;
+}
+.nutrition-notification-row>div>small{margin-top:3px;font-size:.7rem}
+.nutrition-notification-card>.btn{margin-top:10px}
+.nutrition-day-tabs .day-short{display:none}
+
+@media(max-width:700px){
+  .app-shell{
+    padding-bottom:calc(94px + env(safe-area-inset-bottom));
+  }
+  .page{
+    width:100%;
+    margin:0;
+    padding-top:14px;
+    padding-left:max(12px,env(safe-area-inset-left));
+    padding-right:max(12px,env(safe-area-inset-right));
+    padding-bottom:24px;
+  }
+  .card{border-radius:17px;padding:13px}
+  .stack{gap:11px}
+
+  .bottom-nav{
+    bottom:max(6px,env(safe-area-inset-bottom));
+    width:min(calc(100% - 14px),720px);
+    padding:4px;
+    border-radius:16px;
+    gap:1px;
+  }
+  .bottom-nav button{
+    flex:1 1 0;
+    min-width:0;
+    min-height:40px;
+    padding:5px 3px;
+    font-size:.59rem;
+    line-height:1.1;
+  }
+
+  .training-page-heading h1{
+    font-size:1.55rem;
+    line-height:1.05;
+  }
+  .training-page-heading .muted{
+    font-size:.76rem;
+    line-height:1.42;
+  }
+  .training-cycle-card{padding:13px}
+  .training-cycle-top{
+    grid-template-columns:40px 1fr 40px;
+    gap:5px;
+  }
+  .training-cycle-top>button{
+    width:38px;height:38px;font-size:1.25rem;
+  }
+  .training-cycle-top strong{font-size:1rem}
+  .training-cycle-top small{font-size:.7rem}
+
+  .training-primary-tabs{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(76px,1fr));
+    gap:6px;
+    overflow:visible;
+    padding:0;
+  }
+  .training-primary-tabs button{
+    width:100%;
+    min-width:0;
+    min-height:40px;
+    padding:7px 6px;
+    font-size:.69rem;
+    white-space:normal;
+    line-height:1.15;
+  }
+
+  .training-week-calendar{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:6px;
+    overflow:visible;
+    padding:0;
+  }
+  .training-calendar-day{
+    min-width:0;
+    min-height:88px;
+    padding:7px 3px;
+    border-radius:12px;
+  }
+  .training-calendar-day>span:first-child{font-size:.5rem}
+  .training-calendar-day>strong{font-size:.82rem;margin:2px 0}
+  .training-calendar-icons{min-height:18px;font-size:.84rem}
+  .training-calendar-day small{
+    font-size:.49rem;
+    line-height:1.12;
+    overflow-wrap:anywhere;
+  }
+  .today-mini-badge{
+    font-size:.42rem!important;
+    padding:2px 4px;
+  }
+
+  .modality-session-tabs,
+  .running-session-cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(96px,1fr));
+    gap:6px;
+    overflow:visible;
+    padding:0;
+  }
+  .modality-session-tabs button,
+  .running-session-cards .running-session-tab{
+    width:100%;
+    min-width:0;
+    min-height:92px;
+    padding:9px;
+    border-radius:13px;
+  }
+  .modality-session-tabs button>span{font-size:.92rem}
+  .modality-session-tabs button>strong{font-size:.69rem}
+  .modality-session-tabs button>small{font-size:.55rem}
+  .running-session-cards .running-session-tab{
+    min-height:104px;
+  }
+  .running-tab-head span,.running-tab-head strong{font-size:.53rem}
+  .running-tab-icon{margin-top:4px;font-size:1rem}
+  .running-session-tab h3{
+    font-size:.72rem;
+    line-height:1.15;
+    margin:4px 0 2px;
+  }
+  .running-session-tab p{
+    font-size:.55rem;
+    line-height:1.2;
+    -webkit-line-clamp:2;
+  }
+  .running-kind{
+    margin-top:5px;
+    padding:2px 5px;
+    font-size:.48rem;
+  }
+  .running-today-badge{
+    position:static;
+    display:inline-block;
+    margin-top:5px;
+    font-size:.46rem;
+  }
+
+  .session-detail-head{
+    align-items:flex-start;
+    flex-wrap:wrap;
+    gap:7px;
+  }
+  .session-detail-head>div{min-width:0;flex:1 1 220px}
+  .session-detail-head .pill{font-size:.58rem;padding:4px 7px}
+  .session-detail-head h2{
+    font-size:1rem;
+    line-height:1.2;
+  }
+  .session-detail-head p{
+    font-size:.7rem;
+    line-height:1.4;
+  }
+
+  .rest-timer{
+    margin:10px 0;
+    padding:11px;
+    border-radius:14px;
+    grid-template-columns:1fr auto;
+  }
+  .rest-timer strong{font-size:1.65rem}
+  .timer-presets,.timer-actions{justify-content:flex-start}
+  .timer-presets button,.timer-actions button{
+    min-height:32px;
+    padding:5px 8px;
+    font-size:.64rem;
+  }
+
+  /* No celular a musculação deixa de se comportar como tabela de desktop. */
+  .exercise-table,
+  .exercise-table.reorderable{
+    overflow:visible;
+    width:100%;
+    max-width:100%;
+  }
+  .exercise-table-header{
+    display:none!important;
+  }
+  .exercise-row,
+  .exercise-row.editable-row,
+  .exercise-table.reorderable .exercise-row.editable-row{
+    min-width:0!important;
+    width:100%;
+    grid-template-columns:minmax(0,1fr);
+    gap:7px;
+    padding:11px 0;
+    align-items:start;
+  }
+  .exercise-row.editable-row,
+  .exercise-table.reorderable .exercise-row.editable-row{
+    grid-template-columns:30px minmax(0,1fr) 28px;
+  }
+  .exercise-main{
+    min-width:0;
+  }
+  .exercise-main strong{
+    font-size:.76rem;
+    line-height:1.25;
+    overflow-wrap:anywhere;
+  }
+  .exercise-main small{
+    margin-top:3px;
+    font-size:.61rem;
+    line-height:1.3;
+  }
+  .exercise-prescription{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+    grid-column:1/-1;
+  }
+  .exercise-row.editable-row .exercise-prescription{
+    grid-column:2/3;
+  }
+  .exercise-prescription>span{
+    min-width:0;
+    padding:7px 8px;
+    border-radius:10px;
+    background:var(--panel);
+  }
+  .exercise-prescription>span>small{
+    display:block;
+    font-size:.5rem;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+  }
+  .exercise-prescription>span>strong{
+    display:block;
+    margin-top:2px;
+    font-size:.68rem;
+    line-height:1.2;
+  }
+  .drag-handle{
+    width:28px;
+    height:34px;
+  }
+  .remove-exercise{
+    width:28px;
+    height:34px;
+  }
+
+  .sport-metrics-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:6px;
+    margin-top:10px;
+  }
+  .sport-metric{
+    padding:8px 7px;
+    border-radius:11px;
+    min-width:0;
+  }
+  .sport-metric small{font-size:.52rem}
+  .sport-metric strong{
+    font-size:.68rem;
+    overflow-wrap:anywhere;
+  }
+  .running-support-card,
+  .generic-detail-card{
+    padding:12px;
+  }
+  .running-support-card h2,
+  .generic-detail-card h2{font-size:.95rem}
+  .session-guidance{
+    font-size:.7rem;
+    line-height:1.45;
+    padding-left:17px;
+  }
+  .generic-session-list>div{padding:9px 0}
+  .generic-session-list strong{font-size:.76rem}
+  .generic-session-list small,.generic-session-list p{font-size:.64rem}
+
+  .nutrition-hero{
+    padding:14px;
+    border-radius:17px;
+  }
+  .nutrition-hero h1{
+    font-size:1.35rem;
+  }
+  .nutrition-hero p{
+    font-size:.72rem;
+    line-height:1.4;
+    margin:.25rem 0;
+  }
+  .nutrition-cycle{
+    margin-top:8px;
+    padding-top:8px;
+    font-size:.66rem;
+  }
+  .nutrition-metrics{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+    margin-top:8px;
+  }
+  .nutrition-metrics .metric-card,
+  .nutrition-macro-grid .metric-card{
+    padding:9px;
+    border-radius:12px;
+  }
+  .nutrition-metrics .metric-card strong,
+  .nutrition-macro-grid .metric-card strong{
+    font-size:1rem;
+  }
+
+  .nutrition-notification-card{
+    padding:11px 12px;
+  }
+  .nutrition-notification-row>div>strong{font-size:.86rem}
+  .nutrition-notification-row>div>small{font-size:.6rem}
+  .nutrition-notification-row .pill{font-size:.57rem;padding:4px 7px}
+
+  .nutrition-day-tabs{
+    display:grid;
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    gap:4px;
+    overflow:visible;
+    padding:0;
+  }
+  .nutrition-day-tabs button{
+    min-width:0;
+    padding:7px 2px;
+    border-radius:10px;
+    font-size:.58rem;
+    line-height:1;
+  }
+  .nutrition-day-tabs .day-long{display:none}
+  .nutrition-day-tabs .day-short{display:block}
+  .nutrition-day-tabs small{
+    font-size:.43rem;
+    margin-top:3px;
+  }
+
+  .nutrition-macro-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+    margin-top:0;
+  }
+  .nutrition-event-list,.hydration-list{
+    gap:8px;
+  }
+  .nutrition-event,.next-nutrition{
+    padding:12px;
+  }
+  .nutrition-event h2,.next-nutrition h2{
+    font-size:.9rem;
+  }
+  .nutrition-event .pill,.next-nutrition .pill{
+    font-size:.56rem;
+    padding:4px 6px;
+  }
+}
+
+@media(max-width:390px){
+  .training-week-calendar{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  .modality-session-tabs,
+  .running-session-cards{
+    grid-template-columns:repeat(auto-fit,minmax(88px,1fr));
+  }
+  .training-primary-tabs{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+
+/* Iteração 14 — refinamento mobile após teste em PWA real */
+.training-phase-label{
+  display:block;
+  margin-top:7px;
+  color:var(--accent);
+  font-size:.75rem;
+  font-weight:850;
+}
+.rest-timer.pwa-style{
+  width:min(100%,620px);
+  background:#fff;
+  color:#16201f;
+  border:1px solid var(--border);
+  border-left:4px solid #10b981;
+  border-radius:14px;
+  padding:10px 11px;
+  margin:10px 0 12px;
+  box-shadow:0 1px 2px rgba(15,23,42,.03);
+  display:block;
+}
+.rest-timer-top{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin-bottom:7px;
+  min-width:0;
+}
+.rest-timer-title{
+  font-size:.78rem;
+  font-weight:850;
+  color:#0f172a;
+  white-space:nowrap;
+}
+.rest-timer-status{
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:.6rem;
+  font-weight:700;
+  color:#64748b;
+}
+.rest-timer-main{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+}
+.rest-display{
+  min-width:100px;
+  text-align:left;
+  font-size:2.25rem!important;
+  line-height:1;
+  font-weight:900;
+  letter-spacing:-.03em;
+  color:#0f172a;
+  font-variant-numeric:tabular-nums;
+}
+.rest-display.negative{color:#dc2626}
+.rest-timer-controls{
+  min-width:0;
+  display:grid;
+  gap:6px;
+}
+.rest-timer.pwa-style .timer-presets,
+.rest-timer.pwa-style .timer-actions{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;
+  min-width:0;
+}
+.rest-timer.pwa-style .timer-presets button,
+.rest-timer.pwa-style .timer-actions button{
+  min-width:0;
+  min-height:34px;
+  border:1px solid #dbe1e8;
+  background:#f8fafc;
+  color:#334155;
+  border-radius:9px;
+  padding:5px 6px;
+  font-size:.68rem;
+  font-weight:850;
+  white-space:nowrap;
+}
+.rest-timer.pwa-style .timer-presets button.active{
+  background:#ecfdf5;
+  color:#047857;
+  border-color:#6ee7b7;
+}
+.rest-timer.pwa-style .timer-actions .primary{
+  background:#0f172a;
+  color:#fff;
+  border-color:#0f172a;
+}
+.rest-timer.pwa-style .timer-actions .add{
+  color:#0369a1;
+  border-color:#bae6fd;
+  background:#f0f9ff;
+}
+
+@media(max-width:700px){
+  .training-page-heading{
+    width:100%;
+    min-width:0;
+  }
+  .training-plan-title{
+    white-space:nowrap;
+    font-size:clamp(1rem,4.65vw,1.22rem)!important;
+    letter-spacing:-.035em;
+    line-height:1.1!important;
+    max-width:100%;
+  }
+
+  .training-cycle-card{
+    padding:11px 12px;
+  }
+  .training-cycle-top{
+    grid-template-columns:36px minmax(0,1fr) 36px;
+  }
+  .training-cycle-top>button{
+    width:34px;
+    height:34px;
+    font-size:1.15rem;
+  }
+  .training-cycle-top strong{font-size:.96rem}
+  .training-cycle-top small{font-size:.66rem}
+  .training-phase-label{
+    margin-top:5px;
+    font-size:.68rem;
+  }
+
+  /* Abas principais ficam alinhadas na mesma linha enquanto couberem. */
+  .training-primary-tabs{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(82px,1fr));
+    gap:6px;
+  }
+  .training-primary-tabs button{
+    min-height:38px;
+    padding:7px 5px;
+    font-size:.67rem;
+  }
+
+  /* Calendário volta ao comportamento horizontal da PWA anterior. */
+  .training-week-calendar{
+    display:flex;
+    gap:6px;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scroll-snap-type:x proximity;
+    padding:1px 1px 7px;
+    scrollbar-width:none;
+  }
+  .training-week-calendar::-webkit-scrollbar{display:none}
+  .training-calendar-day{
+    flex:0 0 78px;
+    min-width:78px;
+    min-height:94px;
+    scroll-snap-align:start;
+  }
+
+  /* Todas as modalidades usam uma faixa horizontal compacta de sessões. */
+  .modality-session-tabs,
+  .running-session-cards{
+    display:flex;
+    gap:7px;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scroll-snap-type:x proximity;
+    padding:1px 1px 6px;
+    scrollbar-width:none;
+  }
+  .modality-session-tabs::-webkit-scrollbar,
+  .running-session-cards::-webkit-scrollbar{display:none}
+  .modality-session-tabs button,
+  .running-session-cards .running-session-tab{
+    flex:0 0 118px;
+    width:118px;
+    min-width:118px;
+    min-height:78px;
+    padding:8px 9px;
+    border-radius:13px;
+    scroll-snap-align:start;
+  }
+  .running-session-cards .running-session-tab{
+    min-height:84px;
+  }
+  .running-tab-main{
+    display:grid;
+    grid-template-columns:22px minmax(0,1fr);
+    gap:5px;
+    align-items:start;
+    margin-top:5px;
+  }
+  .running-tab-main .running-tab-icon{
+    margin:0;
+    font-size:.95rem;
+  }
+  .running-session-tab h3{
+    margin:0;
+    font-size:.66rem;
+    line-height:1.15;
+  }
+  .running-session-tab p{
+    margin:2px 0 0;
+    font-size:.53rem;
+    line-height:1.18;
+    -webkit-line-clamp:2;
+  }
+  .running-today-badge{
+    display:inline-block;
+    margin-top:4px;
+    padding:2px 5px;
+    font-size:.43rem;
+    position:static;
+  }
+  .running-kind{display:none}
+
+  /* Full Body: cabeçalho sem parágrafo longo e timer compacto no estilo PWA original. */
+  .session-detail-head h2{
+    margin-bottom:0;
+    font-size:.98rem;
+  }
+  .session-detail-head .pill{
+    margin-left:auto;
+  }
+  .rest-timer.pwa-style{
+    padding:9px 10px;
+  }
+  .rest-display{
+    min-width:92px;
+    font-size:2.15rem!important;
+  }
+  .rest-timer.pwa-style .timer-presets button,
+  .rest-timer.pwa-style .timer-actions button{
+    min-height:32px;
+    padding:4px 4px;
+    font-size:.61rem;
+  }
+
+  /* Evita que o X fique fácil demais de tocar por acidente. */
+  .remove-exercise{
+    border:1px solid #fecaca;
+    background:#fff7f7;
+    color:#b42318;
+    border-radius:9px;
+  }
+}
+
+@media(max-width:360px){
+  .training-plan-title{
+    font-size:.98rem!important;
+  }
+  .training-primary-tabs{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .rest-timer-main{
+    grid-template-columns:1fr;
+    gap:8px;
+  }
+  .rest-display{
+    min-width:0;
+    font-size:2.35rem!important;
+  }
+}
+
+/* Iteração 15 — profissional prescreve, atleta executa */
+.app-shell{height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.page{height:100%;overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:105px;-webkit-overflow-scrolling:touch}
+.topbar{position:relative}
+.topbar-left{display:flex;align-items:center;gap:8px;min-width:0}
+.back-button{width:38px;height:38px;border-radius:12px;background:#e9eef5;color:#0f172a;font-size:1.45rem;font-weight:900;display:grid;place-items:center;flex:none}
+.bottom-nav{padding:6px 8px;gap:6px}
+.bottom-nav.three-items{width:min(calc(100% - 24px),520px)}
+.bottom-nav button{display:grid;place-items:center;align-content:center;gap:2px;min-height:52px;padding:4px 8px}
+.bottom-nav-icon{font-size:1.15rem;line-height:1}
+
+.athlete-home-reference{padding:20px}
+.compact-followup{margin-bottom:4px}
+.athlete-awaiting-plan{border-color:#d6e4e1;background:#fbfefd}
+.professional-shortcuts{grid-template-columns:repeat(2,1fr)}
+.professional-action-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.professional-action-grid button{border:1px solid var(--border);border-radius:18px;padding:14px;text-align:left;background:#fff;box-shadow:var(--shadow)}
+.professional-action-grid button:disabled{opacity:.45;cursor:not-allowed}
+.professional-action-grid span,.professional-action-grid strong,.professional-action-grid small{display:block}
+.professional-action-grid span{font-size:1.25rem;margin-bottom:8px}.professional-action-grid small{margin-top:4px}
+.professional-pending-card{border-color:#f5d89a;background:#fffdf7}
+.trainer-student-card{width:100%;display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid var(--border);text-align:left}
+.trainer-student-card:first-of-type{border-top:0}
+.professional-summary-metrics{grid-template-columns:repeat(3,1fr)}
+
+.training-plan-subtitle{margin:.15rem 0 0;color:var(--muted);font-size:.82rem}
+.training-cycle-top strong{font-size:1rem}
+.training-primary-tabs button{font-weight:850}
+.professional-plan-actions{position:sticky;bottom:82px;z-index:8}
+
+/* corrida: cards compactos em uma linha como na PWA original */
+.running-session-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;overflow:visible}
+.running-session-cards .running-session-tab{width:auto;min-width:0;min-height:132px;padding:10px;border-radius:18px}
+.running-session-cards .running-session-tab:nth-child(1){background:#eff6ff;border-color:#93c5fd}
+.running-session-cards .running-session-tab:nth-child(2){background:#fff7ed;border-color:#fdba74}
+.running-session-cards .running-session-tab:nth-child(3){background:#ecfdf5;border-color:#6ee7b7}
+.running-session-cards .running-session-tab.active{box-shadow:0 0 0 2px rgba(15,118,110,.12);border-color:var(--accent)}
+.running-tab-main{display:block;margin-top:8px}
+.running-tab-main .running-tab-icon{display:block;font-size:1.1rem;margin:0 0 6px}
+.running-session-tab h3{font-size:.78rem;margin:0 0 4px;line-height:1.15}
+.running-session-tab p{font-size:.62rem;line-height:1.25;margin:0;color:#596563}
+.running-today-badge{position:static;display:inline-block;margin-top:7px}
+.pre-run-card{background:#eff6ff;border-color:#bfdbfe;box-shadow:none}
+.load-monitor-card{background:#fffbeb;border-color:#fde68a;box-shadow:none}
+.pre-run-card h2,.load-monitor-card h2{font-size:1rem;margin:0 0 8px}
+.pre-run-card .session-guidance,.load-monitor-card .session-guidance{margin-top:4px}
+
+/* Full Body: ficha enxuta e editável como playlist */
+.strength-execution-view{gap:10px}
+.strength-sheet{padding:14px 15px}
+.strength-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.exercise-sheet-table{margin-top:6px}
+.exercise-sheet-toolbar{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:.64rem;font-weight:900;color:#64748b;letter-spacing:.05em}
+.exercise-sheet-toolbar button{color:var(--accent);font-size:.7rem;font-weight:850}
+.exercise-sheet-header,.exercise-sheet-row{display:grid;grid-template-columns:18px minmax(0,1fr) 82px 58px;gap:7px;align-items:center}
+.exercise-sheet-header{padding:8px 0 6px;color:#64748b;font-size:.58rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.exercise-sheet-row{padding:10px 0;border-top:1px solid #edf0f2;font-size:.72rem}
+.exercise-sheet-row strong{display:block;font-size:.76rem;line-height:1.25}.exercise-sheet-row small{margin-top:3px;font-size:.58rem}
+.exercise-sheet-row>span{text-align:right;color:#667085;font-variant-numeric:tabular-nums}
+.playlist-grip{width:18px;color:#94a3b8;opacity:0;pointer-events:none;touch-action:none;font-size:.9rem}
+.playlist-grip.visible{opacity:1;pointer-events:auto;cursor:grab}
+.exercise-sheet-table.editing .exercise-sheet-header,.exercise-sheet-table.editing .exercise-sheet-row{grid-template-columns:20px minmax(0,1fr) 76px 52px 26px}
+.compact-remove{width:26px;height:30px;font-size:1rem}
+
+.rest-timer.pwa-style{border-left:4px solid #10b981;margin:0;padding:11px 12px}
+.rest-timer-main{grid-template-columns:minmax(100px,.75fr) minmax(180px,1.25fr)}
+.rest-display{font-size:2.7rem!important}
+.rest-timer-title{font-size:.82rem}
+
+@media(max-width:700px){
+  .topbar{grid-template-columns:minmax(72px,auto) minmax(0,1fr) auto;padding-left:12px;padding-right:12px}
+  .brand{font-size:.66rem}.topbar-title{font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.text-button{display:none}
+  .profile-bubble{width:38px;height:38px}
+  .page{width:min(100% - 20px,850px);padding-top:14px;padding-bottom:96px}
+  .bottom-nav{bottom:max(8px,env(safe-area-inset-bottom));border-radius:17px}
+  .bottom-nav button{font-size:.62rem;flex:1 1 0;min-width:0}
+  .professional-action-grid{grid-template-columns:1fr}
+  .professional-summary-metrics{grid-template-columns:1fr 1fr}
+
+  .training-page-heading{margin-bottom:0}
+  .training-plan-title{font-size:1.55rem!important;white-space:normal}
+  .training-plan-subtitle{font-size:.78rem}
+  .training-cycle-card{padding:10px}
+  .training-cycle-top{grid-template-columns:38px minmax(0,1fr) 38px}
+  .training-cycle-top strong{font-size:.88rem;white-space:nowrap}
+  .training-cycle-top small{font-size:.62rem}
+  .training-primary-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:7px}
+  .training-primary-tabs button{min-height:44px;font-size:.72rem;padding:8px 6px}
+
+  .training-week-calendar{display:flex;overflow-x:auto;gap:7px;padding:1px 1px 7px;scroll-snap-type:x proximity}
+  .training-calendar-day{flex:0 0 76px;min-width:76px;min-height:96px;scroll-snap-align:start}
+
+  .modality-session-tabs:not(.running-session-cards){display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));overflow:visible;gap:7px}
+  .modality-session-tabs:not(.running-session-cards) button{width:auto;min-width:0;min-height:58px;padding:8px 9px}
+
+  .running-session-cards{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+  .running-session-cards .running-session-tab{min-height:126px;padding:9px 7px}
+  .running-tab-head span,.running-tab-head strong{font-size:.54rem}
+  .running-session-tab h3{font-size:.66rem}.running-session-tab p{font-size:.54rem}
+
+  .pre-run-card,.load-monitor-card{padding:13px}
+  .pre-run-card h2,.load-monitor-card h2{font-size:.92rem}
+  .session-guidance{font-size:.73rem;line-height:1.48;padding-left:17px}
+
+  .rest-timer-main{grid-template-columns:104px minmax(0,1fr);gap:10px}
+  .rest-display{font-size:2.45rem!important;min-width:0}
+  .rest-timer.pwa-style .timer-presets button,.rest-timer.pwa-style .timer-actions button{min-height:34px;font-size:.61rem}
+  .exercise-sheet-header,.exercise-sheet-row{grid-template-columns:14px minmax(0,1fr) 72px 48px;gap:5px}
+  .exercise-sheet-table.editing .exercise-sheet-header,.exercise-sheet-table.editing .exercise-sheet-row{grid-template-columns:18px minmax(0,1fr) 66px 46px 24px}
+  .exercise-sheet-row{font-size:.68rem}.exercise-sheet-row strong{font-size:.72rem}.exercise-sheet-header{font-size:.5rem}
+}
+
+@media(max-width:370px){
+  .rest-timer-main{grid-template-columns:1fr;gap:8px}.rest-display{font-size:2.6rem!important}
+  .exercise-sheet-header,.exercise-sheet-row{grid-template-columns:12px minmax(0,1fr) 62px 42px;gap:4px}
+  .exercise-sheet-table.editing .exercise-sheet-header,.exercise-sheet-table.editing .exercise-sheet-row{grid-template-columns:16px minmax(0,1fr) 58px 40px 22px}
+}
+
+/* Iteração 16 — régua única do módulo Treino */
+.training-cycle-card,
+.training-primary-tabs,
+.modality-session-tabs,
+.modality-view,
+.strength-execution-view,
+.rest-timer.pwa-style,
+.strength-sheet,
+.running-reference-view{
+  width:100%;
+  max-width:none;
+  min-width:0;
+}
+
+/* As navegações ocupam a mesma largura da ficha e distribuem os itens igualmente. */
+.training-primary-tabs{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(110px,1fr));
+  gap:8px;
+  overflow:visible;
+  padding:0;
+}
+.training-primary-tabs button{
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:8px 10px;
+  text-align:center;
+}
+.modality-session-tabs:not(.running-session-cards){
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:8px;
+  overflow:visible;
+  padding:0;
+  width:100%;
+}
+.modality-session-tabs:not(.running-session-cards) button{
+  width:100%;
+  min-width:0;
+  min-height:76px;
+  padding:10px 12px;
+}
+
+/* Timer e ficha passam a compartilhar exatamente a mesma régua. */
+.rest-timer.pwa-style{
+  margin:0;
+  padding:12px 14px;
+  border-radius:18px;
+}
+.rest-timer-main{
+  grid-template-columns:minmax(150px,.85fr) minmax(300px,1.15fr);
+  gap:18px;
+}
+.strength-sheet{
+  margin:0;
+}
+
+/* Edição tipo playlist mais evidente e testável também no desktop. */
+.exercise-sheet-table.editing .exercise-sheet-row{
+  background:#fbfefd;
+}
+.playlist-grip{
+  width:30px;
+  height:34px;
+  border-radius:9px;
+  display:grid;
+  place-items:center;
+  font-size:1.15rem;
+  color:#64748b;
+}
+.playlist-grip.visible{
+  background:#edf7f5;
+  color:var(--accent);
+  cursor:grab;
+}
+.playlist-grip.visible:active{
+  cursor:grabbing;
+  background:#dff4ef;
+}
+.exercise-sheet-table.editing .exercise-sheet-header,
+.exercise-sheet-table.editing .exercise-sheet-row{
+  grid-template-columns:34px minmax(0,1fr) 82px 58px 30px;
+}
+
+@media(max-width:700px){
+  .training-primary-tabs{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:6px;
+  }
+  .training-primary-tabs button{
+    min-height:40px;
+    padding:7px 4px;
+    font-size:.68rem;
+  }
+  .modality-session-tabs:not(.running-session-cards){
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:6px;
+  }
+  .modality-session-tabs:not(.running-session-cards) button{
+    min-height:64px;
+    padding:7px 6px;
+  }
+  .rest-timer-main{
+    grid-template-columns:96px minmax(0,1fr);
+    gap:10px;
+  }
+  .rest-timer.pwa-style{
+    padding:10px;
+    border-radius:15px;
+  }
+  .exercise-sheet-table.editing .exercise-sheet-header,
+  .exercise-sheet-table.editing .exercise-sheet-row{
+    grid-template-columns:30px minmax(0,1fr) 64px 46px 26px;
+  }
+  .playlist-grip{
+    width:28px;
+    height:32px;
+  }
+}
+
+@media(max-width:370px){
+  .training-primary-tabs,
+  .modality-session-tabs:not(.running-session-cards){
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .rest-timer-main{
+    grid-template-columns:1fr;
+  }
+}
+
+
+/* Iteração 17 — contenção global de overflow no PWA */
+html,
+body,
+#root{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-x:hidden;
+}
+
+.app-shell{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow:hidden;
+}
+
+.page{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior-x:none;
+  scrollbar-width:none;
+}
+
+.page::-webkit-scrollbar{
+  width:0;
+  height:0;
+  display:none;
+}
+
+/* Nenhum bloco comum pode ampliar a largura da página.
+   Scrollers horizontais intencionais mantêm o próprio overflow-x:auto. */
+.page > *,
+.page .stack,
+.page .card,
+.page section,
+.page .training-page-heading,
+.page .training-cycle-card,
+.page .training-primary-tabs,
+.page .modality-view,
+.page .strength-execution-view,
+.page .strength-sheet,
+.page .nutrition-hero,
+.page .nutrition-notification-card,
+.page .nutrition-event-list{
+  min-width:0;
+  max-width:100%;
+}
+
+.training-week-calendar,
+.nutrition-day-tabs{
+  max-width:100%;
+  overscroll-behavior-x:contain;
+}
+
+@supports (overflow:clip){
+  body{
+    overflow-x:clip;
+  }
+}
+
+
+/* Iteração 18 — viewport mobile total + scrollbar invisível */
+html,body,#root{
+  width:100%;
+  max-width:100%;
+  min-height:100%;
+  overflow-x:hidden;
+}
+html,body,#root,.page{
+  scrollbar-width:none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#root::-webkit-scrollbar,
+.page::-webkit-scrollbar{
+  width:0;
+  height:0;
+  display:none;
+}
+
+body{
+  min-width:0;
+  min-height:100dvh;
+  overscroll-behavior-x:none;
+  -webkit-overflow-scrolling:touch;
+}
+
+.app-shell{
+  width:100%;
+  max-width:100%;
+  min-height:100dvh;
+  overflow:hidden;
+}
+
+.page{
+  width:min(100%,850px);
+  max-width:100%;
+  height:calc(100dvh - 64px);
+  margin:0 auto;
+  padding:
+    20px max(14px,env(safe-area-inset-right))
+    calc(92px + env(safe-area-inset-bottom))
+    max(14px,env(safe-area-inset-left));
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior-x:none;
+  -webkit-overflow-scrolling:touch;
+}
+
+.page>*,
+.stack,
+.card,
+section{
+  min-width:0;
+  max-width:100%;
+}
+
+.bottom-nav{
+  left:max(10px,env(safe-area-inset-left));
+  right:max(10px,env(safe-area-inset-right));
+  width:auto;
+  max-width:720px;
+  margin:0 auto;
+  transform:none;
+  bottom:max(10px,env(safe-area-inset-bottom));
+}
+
+/* Scroll lateral permitido somente dentro dos componentes destinados a isso. */
+.training-week-calendar,
+.modality-session-tabs,
+.running-session-cards,
+.nutrition-day-tabs{
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.training-week-calendar::-webkit-scrollbar,
+.modality-session-tabs::-webkit-scrollbar,
+.running-session-cards::-webkit-scrollbar,
+.nutrition-day-tabs::-webkit-scrollbar{
+  width:0;
+  height:0;
+  display:none;
+}
+
+@media(max-width:700px){
+  .topbar{
+    width:100%;
+    max-width:100%;
+    padding-left:max(14px,env(safe-area-inset-left));
+    padding-right:max(14px,env(safe-area-inset-right));
+  }
+
+  .page{
+    width:100%;
+    max-width:100%;
+    height:calc(100dvh - 64px);
+    margin:0;
+  }
+
+  .bottom-nav{
+    max-width:none;
+  }
+}
+
+
+/* Iteração 19 — refinamento exclusivo da tela de Treino no mobile */
+
+/* O conteúdo final sempre consegue subir completamente acima do dock fixo. */
+.page{
+  padding-bottom:calc(126px + env(safe-area-inset-bottom))!important;
+}
+
+/* Cria uma zona visual própria para o rodapé.
+   O conteúdo continua rolando, mas não fica visível por trás/ao redor do dock. */
+.app-shell::after{
+  content:"";
+  position:fixed;
+  z-index:28;
+  left:0;
+  right:0;
+  bottom:0;
+  height:calc(92px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,#f4f6f7 72%,rgba(244,246,247,.96) 88%,rgba(244,246,247,0));
+  pointer-events:none;
+}
+.bottom-nav{
+  z-index:30;
+  background:rgba(255,255,255,.985)!important;
+}
+
+/* Todos os seletores de sessão usam a mesma régua. */
+.modality-session-tabs,
+.running-session-cards{
+  width:100%;
+  max-width:100%;
+}
+
+@media(max-width:700px){
+
+  /* 4 destinos por linha: Semana / Full Body / Corrida / Funcional.
+     Se futuramente houver mais modalidades, a próxima linha repete a mesma régua. */
+  .training-primary-tabs{
+    display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    gap:6px!important;
+    width:100%;
+    overflow:visible!important;
+  }
+  .training-primary-tabs button{
+    width:100%;
+    min-width:0!important;
+    min-height:42px!important;
+    padding:7px 3px!important;
+    font-size:.64rem!important;
+    line-height:1.1;
+    white-space:normal;
+  }
+
+  /* Full Body, Corrida e Funcional têm exatamente o mesmo tamanho de seletor. */
+  .modality-session-tabs,
+  .modality-session-tabs:not(.running-session-cards),
+  .running-session-cards{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:6px!important;
+    width:100%!important;
+    max-width:100%!important;
+    overflow:visible!important;
+    padding:0!important;
+  }
+
+  .modality-session-tabs button,
+  .modality-session-tabs:not(.running-session-cards) button,
+  .running-session-cards .running-session-tab{
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    height:72px!important;
+    min-height:72px!important;
+    padding:7px 8px!important;
+    margin:0!important;
+    border-radius:14px!important;
+    overflow:hidden;
+  }
+
+  .modality-session-tabs button > span:first-child{
+    font-size:.88rem;
+  }
+  .modality-session-tabs button strong{
+    font-size:.68rem!important;
+    line-height:1.15;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .modality-session-tabs button small{
+    font-size:.54rem!important;
+    line-height:1.15;
+  }
+
+  /* Corrida deixa o detalhamento para a sessão abaixo.
+     O seletor fica com a mesma escala do Full Body. */
+  .running-session-tab .running-tab-head{
+    gap:3px;
+  }
+  .running-session-tab .running-tab-head span,
+  .running-session-tab .running-tab-head strong{
+    font-size:.51rem!important;
+  }
+  .running-session-tab .running-tab-main{
+    display:grid;
+    grid-template-columns:18px minmax(0,1fr);
+    gap:4px;
+    align-items:start;
+    margin-top:5px;
+  }
+  .running-session-tab .running-tab-icon{
+    margin:0!important;
+    font-size:.82rem!important;
+  }
+  .running-session-tab h3{
+    margin:0!important;
+    font-size:.63rem!important;
+    line-height:1.1;
+  }
+  .running-session-tab p,
+  .running-kind{
+    display:none!important;
+  }
+  .running-today-badge{
+    position:static!important;
+    display:inline-block;
+    margin-top:3px;
+    padding:2px 4px!important;
+    font-size:.42rem!important;
+  }
+
+  /* Timer: número e os seis controles cabem juntos sem sobreposição. */
+  .rest-timer.pwa-style{
+    width:100%!important;
+    max-width:100%!important;
+    padding:10px!important;
+    overflow:hidden;
+  }
+  .rest-timer-top{
+    min-width:0;
+    margin-bottom:7px;
+  }
+  .rest-timer-title{
+    min-width:0;
+    max-width:78%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:.72rem!important;
+  }
+  .rest-timer-status{
+    margin-left:auto;
+    flex:none;
+    font-size:.55rem!important;
+  }
+  .rest-timer-main{
+    display:grid!important;
+    grid-template-columns:minmax(100px,30%) minmax(0,70%)!important;
+    gap:8px!important;
+    width:100%;
+    align-items:center;
+  }
+  .rest-display{
+    min-width:0!important;
+    width:100%;
+    max-width:100%;
+    font-size:clamp(2.05rem,10.2vw,2.5rem)!important;
+    line-height:.95!important;
+    letter-spacing:-.045em;
+    white-space:nowrap;
+    overflow:visible;
+  }
+  .rest-timer-controls{
+    min-width:0!important;
+    width:100%;
+    display:grid;
+    gap:5px;
+  }
+  .rest-timer.pwa-style .timer-presets,
+  .rest-timer.pwa-style .timer-actions{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:5px!important;
+    width:100%;
+    min-width:0;
+  }
+  .rest-timer.pwa-style .timer-presets button,
+  .rest-timer.pwa-style .timer-actions button{
+    width:100%;
+    min-width:0!important;
+    min-height:36px!important;
+    padding:4px 2px!important;
+    font-size:.58rem!important;
+    white-space:nowrap;
+  }
+}
+
+/* iPhones/telas ainda mais estreitas: mantém duas colunas no timer,
+   só reduz levemente o relógio e os botões. */
+@media(max-width:360px){
+  .training-primary-tabs{
+    gap:4px!important;
+  }
+  .training-primary-tabs button{
+    font-size:.58rem!important;
+    padding-inline:2px!important;
+  }
+  .rest-timer-main{
+    grid-template-columns:92px minmax(0,1fr)!important;
+    gap:6px!important;
+  }
+  .rest-display{
+    font-size:2.05rem!important;
+  }
+  .rest-timer.pwa-style .timer-presets button,
+  .rest-timer.pwa-style .timer-actions button{
+    font-size:.53rem!important;
+  }
+}
+
+
+/* Iteração 19 consolidada — edição da ficha + modalidades escaláveis */
+
+.exercise-sheet-toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.exercise-edit-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  padding:7px 11px;
+  border:1px solid #9fcfc7!important;
+  border-radius:10px;
+  background:#f7fcfb!important;
+  color:var(--accent)!important;
+  font-size:.68rem;
+  font-weight:900;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .16s,border-color .16s,box-shadow .16s;
+}
+.exercise-edit-button:hover{
+  background:#edf9f6!important;
+  border-color:#62b9ab!important;
+}
+.exercise-edit-button.editing{
+  background:var(--accent)!important;
+  border-color:var(--accent)!important;
+  color:#fff!important;
+  box-shadow:0 3px 10px rgba(15,118,110,.16);
+}
+.exercise-sheet-table:not(.editing) .playlist-grip,
+.exercise-sheet-table:not(.editing) .compact-remove{
+  display:none!important;
+}
+.exercise-sheet-table.editing .playlist-grip.visible{
+  display:grid!important;
+  place-items:center;
+  touch-action:none;
+}
+.exercise-sheet-table.editing .compact-remove{
+  display:grid!important;
+  place-items:center;
+}
+
+/* Regra de navegação por modalidade:
+   até 4 abas no total = distribuição igual;
+   5 ou mais = faixa horizontal rolável. */
+.training-primary-tabs:not(.many-tabs){
+  display:grid!important;
+  grid-template-columns:repeat(var(--training-tab-count,4),minmax(0,1fr));
+}
+.training-primary-tabs.many-tabs{
+  display:flex!important;
+  gap:6px!important;
+  width:100%;
+  max-width:100%;
+  overflow-x:auto!important;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  scroll-snap-type:x proximity;
+  scrollbar-width:none;
+  padding-bottom:4px;
+}
+.training-primary-tabs.many-tabs::-webkit-scrollbar{
+  display:none;
+  width:0;
+  height:0;
+}
+.training-primary-tabs.many-tabs button{
+  flex:0 0 min(31%,126px)!important;
+  width:auto!important;
+  min-width:92px!important;
+  scroll-snap-align:start;
+}
+
+@media(max-width:700px){
+  /* Sobrescreve a regra antiga de quatro colunas quando há 5+ abas. */
+  .training-primary-tabs:not(.many-tabs){
+    display:grid!important;
+    grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important;
+    grid-auto-flow:column;
+    grid-auto-columns:1fr;
+    width:100%;
+    overflow:visible!important;
+  }
+  .training-primary-tabs:not(.many-tabs) button{
+    width:100%!important;
+    min-width:0!important;
+  }
+  .training-primary-tabs.many-tabs{
+    display:flex!important;
+    overflow-x:auto!important;
+  }
+  .training-primary-tabs.many-tabs button{
+    flex:0 0 96px!important;
+    min-width:96px!important;
+    width:96px!important;
+  }
+
+  .exercise-sheet-toolbar{
+    align-items:center;
+  }
+  .exercise-edit-button{
+    min-height:36px;
+    padding:7px 10px;
+    font-size:.64rem;
+  }
+}
+
+
+/* Iteração 20 — refinamento da subaba Musculação */
+
+/* Cabeçalho da ficha: título à esquerda e ação real à direita. */
+.strength-sheet-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:10px;
+}
+.strength-sheet-title{
+  min-width:0;
+  flex:1;
+}
+.strength-sheet-title h2{
+  margin:.2rem 0 0;
+}
+.strength-sheet-head .exercise-edit-button{
+  flex:none;
+  align-self:center;
+}
+
+/* Visualização pronta usa somente três colunas úteis.
+   Nenhum espaço é reservado para puxador/exclusão. */
+.exercise-sheet-table.viewing .exercise-sheet-header,
+.exercise-sheet-table.viewing .exercise-sheet-row{
+  grid-template-columns:minmax(0,1fr) 88px 58px!important;
+  gap:8px!important;
+}
+.exercise-sheet-table.viewing .exercise-sheet-header>span:first-child,
+.exercise-sheet-table.viewing .exercise-sheet-row>.exercise-name-cell{
+  text-align:left;
+}
+.exercise-sheet-table.viewing .exercise-name-cell{
+  min-width:0;
+}
+.exercise-sheet-table.viewing .exercise-name-cell strong{
+  font-size:.79rem;
+  line-height:1.22;
+  overflow-wrap:normal;
+  word-break:normal;
+  hyphens:none;
+}
+
+/* Durante edição, preserva o layout aprovado com grip e remoção. */
+.exercise-sheet-table.editing .exercise-sheet-header,
+.exercise-sheet-table.editing .exercise-sheet-row{
+  grid-template-columns:28px minmax(0,1fr) 76px 52px 30px!important;
+  gap:7px!important;
+}
+.exercise-sheet-edit-hint{
+  padding:6px 0 7px;
+  color:#64748b;
+  font-size:.62rem;
+  font-weight:750;
+}
+
+/* Timer: reserva uma coluna segura para o relógio, inclusive negativo,
+   e comprime os controles levemente para a direita. */
+.rest-timer.pwa-style .rest-timer-main{
+  grid-template-columns:minmax(122px,38%) minmax(0,62%)!important;
+  column-gap:14px!important;
+}
+.rest-timer.pwa-style .rest-display{
+  min-width:122px!important;
+  width:122px!important;
+  max-width:122px!important;
+  font-size:clamp(2rem,9.6vw,2.35rem)!important;
+  letter-spacing:-.055em;
+  overflow:visible!important;
+  white-space:nowrap;
+}
+.rest-timer.pwa-style .rest-timer-controls{
+  min-width:0!important;
+  width:100%;
+  justify-self:end;
+}
+.rest-timer.pwa-style .timer-presets,
+.rest-timer.pwa-style .timer-actions{
+  gap:4px!important;
+}
+.rest-timer.pwa-style .timer-presets button,
+.rest-timer.pwa-style .timer-actions button{
+  min-height:32px!important;
+  padding:3px 2px!important;
+  font-size:.55rem!important;
+}
+
+@media(max-width:700px){
+  .strength-sheet{
+    padding:14px 14px 16px;
+  }
+  .strength-sheet-head{
+    gap:8px;
+  }
+  .strength-sheet-head .exercise-edit-button{
+    min-height:36px;
+    padding:7px 10px;
+    font-size:.63rem;
+  }
+
+  .exercise-sheet-table.viewing .exercise-sheet-header,
+  .exercise-sheet-table.viewing .exercise-sheet-row{
+    grid-template-columns:minmax(0,1fr) 90px 58px!important;
+    gap:7px!important;
+  }
+  .exercise-sheet-table.viewing .exercise-name-cell strong{
+    font-size:.78rem!important;
+    line-height:1.22!important;
+  }
+
+  .rest-timer.pwa-style .rest-timer-main{
+    grid-template-columns:minmax(126px,40%) minmax(0,60%)!important;
+    column-gap:12px!important;
+  }
+  .rest-timer.pwa-style .rest-display{
+    min-width:126px!important;
+    width:126px!important;
+    max-width:126px!important;
+    font-size:2.18rem!important;
+  }
+}
+
+@media(max-width:375px){
+  .rest-timer.pwa-style .rest-timer-main{
+    grid-template-columns:minmax(116px,39%) minmax(0,61%)!important;
+    column-gap:9px!important;
+  }
+  .rest-timer.pwa-style .rest-display{
+    min-width:116px!important;
+    width:116px!important;
+    max-width:116px!important;
+    font-size:2.03rem!important;
+  }
+  .rest-timer.pwa-style .timer-presets button,
+  .rest-timer.pwa-style .timer-actions button{
+    font-size:.51rem!important;
+  }
+
+  .exercise-sheet-table.viewing .exercise-sheet-header,
+  .exercise-sheet-table.viewing .exercise-sheet-row{
+    grid-template-columns:minmax(0,1fr) 82px 52px!important;
+    gap:6px!important;
+  }
+}
+
+
+/* Iteração 21 — rotina temporal de alimentação + evolução no rodapé */
+.next-nutrition.is-current{
+  border-color:#86d8c8;
+  background:linear-gradient(145deg,#f0fdf8,#ffffff);
+  box-shadow:0 0 0 2px rgba(15,118,110,.06),var(--shadow);
+}
+.next-nutrition.is-current>.eyebrow{
+  color:var(--accent);
+}
+.nutrition-upcoming-heading{
+  display:flex;
+  align-items:end;
+  justify-content:space-between;
+  gap:12px;
+  padding:1px 2px 0;
+}
+.nutrition-upcoming-heading small{
+  text-align:right;
+}
+.nutrition-day-finished{
+  border-style:dashed;
+  box-shadow:none;
+  background:#fafcfc;
+}
+
+/* Quatro destinos fixos continuam compactos no iPhone. */
+.bottom-nav.nav-4 button{
+  flex:1 1 0;
+  min-width:0;
+  padding-inline:4px;
+}
+.bottom-nav.nav-4 .bottom-nav-icon{
+  font-size:1rem;
+}
+
+@media(max-width:430px){
+  .bottom-nav.nav-4{
+    gap:2px;
+    padding:5px 4px;
+  }
+  .bottom-nav.nav-4 button{
+    min-height:45px;
+    font-size:.56rem;
+    padding:4px 1px;
+  }
+  .bottom-nav.nav-4 .bottom-nav-icon{
+    font-size:.96rem;
+  }
+
+  .nutrition-upcoming-heading{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:2px;
+  }
+  .nutrition-upcoming-heading small{
+    text-align:left;
+  }
+}
+
+
+/* Iteração 22 — sessão, avatar e evolução */
+.profile-menu-wrap{
+  position:relative;
+  display:flex;
+  align-items:center;
+}
+.profile-menu{
+  position:absolute;
+  z-index:80;
+  top:calc(100% + 8px);
+  right:0;
+  min-width:150px;
+  padding:6px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 14px 35px rgba(15,23,42,.14);
+}
+.profile-menu button{
+  width:100%;
+  min-height:40px;
+  padding:8px 10px;
+  border-radius:9px;
+  text-align:left;
+  font-size:.75rem;
+  font-weight:800;
+}
+.profile-menu button:hover{background:var(--panel)}
+.profile-menu .profile-menu-logout{color:#b42318}
+.profile-bubble img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
+}
+.profile-session-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+}
+.profile-session-card h2{margin:.2rem 0 0}
+.evolution-heading h1{
+  margin:.25rem 0 0;
+}
+.professional-action-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+
+@media(max-width:700px){
+  .profile-menu{
+    right:-2px;
+    min-width:142px;
+  }
+  .profile-session-card{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  .profile-session-card .btn{
+    width:100%;
+  }
+  .professional-action-grid{
+    grid-template-columns:1fr 1fr;
+  }
+}
+
+
+/* Iteração 23 — primeira impressão / tela de login */
+.login-page{
+  min-height:100dvh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:
+    max(28px,env(safe-area-inset-top))
+    max(18px,env(safe-area-inset-right))
+    max(28px,env(safe-area-inset-bottom))
+    max(18px,env(safe-area-inset-left));
+  overflow-y:auto;
+  overflow-x:hidden;
+}
+.login-page .auth-stage{
+  width:min(100%,460px);
+  display:grid;
+  gap:14px;
+  margin:auto;
+}
+.login-page .auth-brand-block{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:16px;
+  min-width:0;
+  padding:0 4px;
+}
+.login-page .auth-brand{
+  position:static!important;
+  inset:auto!important;
+  flex:none;
+  font-size:.78rem;
+  font-weight:950;
+  letter-spacing:.17em;
+  color:var(--accent);
+}
+.login-page .auth-brand-block>span{
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  color:#7a8583;
+  font-size:.67rem;
+  font-weight:650;
+}
+.login-card{
+  width:100%!important;
+  max-width:460px;
+  padding:24px!important;
+  border-radius:24px!important;
+  box-shadow:0 20px 55px rgba(16,24,40,.08)!important;
+}
+.login-intro{
+  margin-bottom:18px;
+}
+.login-intro h1{
+  margin:.3rem 0 .45rem;
+}
+.login-intro p{
+  margin:0;
+  font-size:.9rem;
+}
+.login-form{
+  gap:12px!important;
+}
+.login-form .field-label{
+  margin-bottom:5px;
+}
+.login-form input{
+  min-height:48px;
+}
+.login-support-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:-2px;
+}
+.login-session-note{
+  color:#899290;
+  font-size:.64rem;
+  line-height:1.25;
+}
+.login-support-row .auth-link.inline{
+  flex:none;
+  margin:0;
+  font-size:.7rem;
+  white-space:nowrap;
+}
+.login-submit{
+  width:100%;
+  min-height:48px;
+  margin-top:2px;
+  font-size:.9rem;
+}
+.login-account-actions{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  margin-top:16px;
+  padding-top:15px;
+  border-top:1px solid var(--border);
+  font-size:.72rem;
+  color:var(--muted);
+}
+.login-account-actions .auth-link{
+  margin:0;
+  font-size:.72rem;
+}
+.login-card .auth-footer-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+  margin-top:10px;
+  padding-top:10px;
+  border-top:0;
+}
+.login-card .auth-footer-actions .auth-link{
+  min-height:38px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin:0;
+  padding:7px 9px;
+  border:1px solid var(--border);
+  border-radius:11px;
+  background:#fafcfc;
+  font-size:.68rem;
+  text-align:center;
+}
+.login-card .auth-footer-actions .auth-link:hover{
+  border-color:#b9d8d2;
+  background:var(--soft);
+}
+
+@media(max-width:520px){
+  .login-page{
+    align-items:flex-start;
+    justify-content:flex-start;
+    padding-top:max(32px,env(safe-area-inset-top));
+  }
+  .login-page .auth-stage{
+    width:100%;
+    gap:12px;
+    margin:0;
+  }
+  .login-page .auth-brand-block{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:3px;
+    padding:0 3px;
+  }
+  .login-page .auth-brand-block>span{
+    white-space:normal;
+  }
+  .login-card{
+    max-width:none;
+    padding:20px!important;
+    border-radius:20px!important;
+  }
+  .login-support-row{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:7px;
+  }
+  .login-support-row .auth-link.inline{
+    margin-left:auto;
+  }
+}
+
+@media(max-width:360px){
+  .login-page{
+    padding-left:12px;
+    padding-right:12px;
+  }
+  .login-card{
+    padding:17px!important;
+  }
+  .login-card .auth-footer-actions{
+    grid-template-columns:1fr;
+  }
+}
+
+
+/* Iteração 24 — onboarding do Personal para demonstração */
+.register-card{
+  position:relative;
+  overflow:visible;
+}
+.auth-back-button{
+  display:inline-flex;
+  align-items:center;
+  min-height:34px;
+  margin:0 0 12px;
+  padding:5px 8px;
+  color:var(--accent);
+  font-size:.7rem;
+  font-weight:850;
+  border-radius:9px;
+}
+.auth-back-button:hover{background:var(--soft)}
+.register-submit{
+  position:relative;
+  z-index:2;
+  width:100%;
+  min-height:48px;
+}
+.registration-form input{
+  min-width:0;
+}
+.profile-feedback{
+  position:fixed;
+  z-index:100;
+  top:max(76px,calc(env(safe-area-inset-top) + 68px));
+  left:50%;
+  transform:translateX(-50%);
+  width:min(calc(100% - 28px),440px);
+  box-shadow:0 12px 30px rgba(15,23,42,.14);
+  animation:profileFeedbackIn .18s ease-out;
+}
+@keyframes profileFeedbackIn{
+  from{opacity:0;transform:translate(-50%,-8px)}
+  to{opacity:1;transform:translate(-50%,0)}
+}
+
+@media(max-width:700px){
+  .register-card{
+    padding-top:16px!important;
+  }
+  .auth-back-button{
+    margin-bottom:10px;
+  }
+}
+
+
+/* Iteração 24 — diretório e vínculo Atleta ↔ Personal */
+.directory-page{
+  width:100%;
+}
+.directory-clear{
+  margin-top:8px;
+  color:var(--accent);
+  font-size:.68rem;
+  font-weight:800;
+}
+.directory-list{
+  display:grid;
+  gap:8px;
+}
+.directory-trainer-card{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+  padding:12px 0;
+  border-bottom:1px solid var(--border);
+}
+.directory-trainer-card:last-child{border-bottom:0}
+.directory-trainer-main{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  min-width:0;
+  text-align:left;
+}
+.directory-trainer-main .grow{min-width:0}
+.directory-trainer-main strong{display:block}
+.directory-trainer-main small{display:block;margin-top:2px}
+.directory-trainer-actions{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.directory-trainer-actions .pill{
+  white-space:nowrap;
+}
+.trainer-profile-backdrop{
+  display:grid!important;
+  place-items:center!important;
+  padding:max(18px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom))!important;
+  overflow-y:auto;
+}
+.trainer-profile-modal{
+  width:min(100%,620px)!important;
+  max-height:min(88dvh,760px);
+  overflow-y:auto;
+  margin:auto!important;
+  padding:20px!important;
+}
+.trainer-profile-head{
+  align-items:center;
+}
+.trainer-profile-bio{
+  margin:16px 0;
+  line-height:1.55;
+}
+.trainer-profile-facts{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.trainer-profile-fact{
+  padding:10px 11px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background:#fafcfc;
+  min-width:0;
+}
+.trainer-profile-fact span,
+.trainer-profile-fact strong{
+  display:block;
+}
+.trainer-profile-fact span{
+  color:var(--muted);
+  font-size:.62rem;
+  font-weight:700;
+  margin-bottom:3px;
+}
+.trainer-profile-fact strong{
+  font-size:.75rem;
+  overflow-wrap:anywhere;
+}
+.trainer-profile-extra,
+.trainer-profile-modalities,
+.trainer-profile-code{
+  margin-top:14px;
+}
+.trainer-profile-extra{
+  display:grid;
+  gap:3px;
+  padding:11px;
+  border-radius:12px;
+  background:var(--panel);
+}
+.trainer-profile-code{
+  color:var(--muted);
+  font-size:.68rem;
+}
+.trainer-profile-code strong{
+  color:var(--text);
+}
+.trainer-profile-cta{
+  width:100%;
+  margin-top:16px;
+}
+.professional-plan-preview{
+  display:grid;
+  gap:10px;
+}
+.professional-plan-facts{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.professional-plan-facts span{
+  padding:8px 10px;
+  border-radius:10px;
+  background:var(--panel);
+  font-size:.66rem;
+}
+.professional-plan-facts strong{margin-right:3px}
+.professional-evolution-preview{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin-bottom:10px;
+}
+
+@media(max-width:700px){
+  .directory-trainer-card{
+    grid-template-columns:1fr;
+    gap:9px;
+  }
+  .directory-trainer-actions{
+    display:grid;
+    grid-template-columns:1fr 1.4fr;
+    width:100%;
+  }
+  .directory-trainer-actions .btn{
+    width:100%;
+    min-width:0;
+    font-size:.65rem;
+    padding-inline:6px;
+  }
+  .directory-trainer-actions .pill{
+    grid-column:1/-1;
+    justify-self:start;
+  }
+  .trainer-profile-modal{
+    max-height:calc(100dvh - 30px);
+    padding:17px!important;
+  }
+  .trainer-profile-facts{
+    grid-template-columns:1fr 1fr;
+  }
+  .professional-evolution-preview{
+    grid-template-columns:1fr 1fr 1fr;
+  }
+}
+
+@media(max-width:390px){
+  .trainer-profile-facts{
+    grid-template-columns:1fr;
+  }
+  .professional-evolution-preview{
+    grid-template-columns:1fr;
+  }
+}
+
+.professional-assessment-context{
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px solid var(--border);
+}
+.professional-context-list{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+  margin-top:7px;
+}
+.professional-context-item{
+  min-width:0;
+  padding:9px 10px;
+  border-radius:10px;
+  background:var(--panel);
+}
+.professional-context-item span,
+.professional-context-item strong{
+  display:block;
+}
+.professional-context-item span{
+  margin-bottom:3px;
+  color:var(--muted);
+  font-size:.58rem;
+  font-weight:750;
+}
+.professional-context-item strong{
+  font-size:.7rem;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+@media(max-width:520px){
+  .professional-context-list{grid-template-columns:1fr}
+}
+
+
+/* Iteração 25 — perfil do Personal em tela cheia + CTA de vínculo */
+.trainer-profile-screen{
+  position:fixed;
+  z-index:120;
+  inset:0;
+  width:100%;
+  height:100dvh;
+  background:#f5f7f7;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  overflow:hidden;
+}
+.trainer-profile-screen-top{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) 42px;
+  align-items:center;
+  gap:10px;
+  min-height:70px;
+  padding:
+    max(12px,env(safe-area-inset-top))
+    max(14px,env(safe-area-inset-right))
+    10px
+    max(14px,env(safe-area-inset-left));
+  border-bottom:1px solid var(--border);
+  background:rgba(255,255,255,.98);
+}
+.trainer-profile-screen-top>div{
+  min-width:0;
+  text-align:center;
+}
+.trainer-profile-screen-top strong{
+  display:block;
+  margin-top:2px;
+  font-size:.82rem;
+}
+.trainer-profile-back,
+.trainer-profile-close{
+  width:38px;
+  height:38px;
+  display:grid;
+  place-items:center;
+  border-radius:12px;
+  background:#f0f5f4;
+  color:var(--text);
+  font-size:1.45rem;
+  line-height:1;
+}
+.trainer-profile-close{
+  font-size:1.25rem;
+}
+.trainer-profile-screen-scroll{
+  width:min(100%,720px);
+  margin:0 auto;
+  padding:20px 18px 28px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:none;
+}
+.trainer-profile-screen-scroll::-webkit-scrollbar{display:none}
+.trainer-profile-hero{
+  display:grid;
+  justify-items:center;
+  text-align:center;
+  padding:6px 0 22px;
+}
+.trainer-profile-avatar{
+  width:92px!important;
+  height:92px!important;
+  font-size:1.35rem!important;
+  margin-bottom:12px;
+}
+.trainer-profile-hero h1{
+  margin:0;
+  font-size:1.65rem;
+}
+.trainer-profile-hero>p{
+  margin:5px 0 10px;
+  color:var(--muted);
+}
+.trainer-profile-hero-pills{
+  justify-content:center;
+}
+.trainer-profile-section{
+  margin-top:12px;
+  padding:16px;
+  border:1px solid var(--border);
+  border-radius:18px;
+  background:#fff;
+  box-shadow:0 5px 18px rgba(15,23,42,.035);
+}
+.trainer-profile-section p{
+  margin:.45rem 0 0;
+  line-height:1.55;
+}
+.trainer-profile-facts{
+  margin-top:10px;
+}
+.trainer-profile-relationship{
+  margin:14px 0 0;
+}
+.trainer-profile-screen-action{
+  padding:
+    10px
+    max(14px,env(safe-area-inset-right))
+    max(12px,env(safe-area-inset-bottom))
+    max(14px,env(safe-area-inset-left));
+  border-top:1px solid var(--border);
+  background:rgba(255,255,255,.985);
+}
+.trainer-profile-screen-action .btn{
+  width:min(100%,720px);
+  min-height:50px;
+  margin:0 auto;
+  display:flex;
+}
+.trainer-profile-select-button{
+  font-size:.86rem!important;
+  font-weight:900!important;
+}
+.directory-trainer-actions{
+  align-items:center;
+}
+.directory-trainer-actions .btn{
+  white-space:nowrap;
+}
+
+@media(max-width:700px){
+  .trainer-profile-screen-scroll{
+    width:100%;
+    padding:16px 14px 24px;
+  }
+  .trainer-profile-hero{
+    padding-top:2px;
+  }
+  .trainer-profile-hero h1{
+    font-size:1.45rem;
+  }
+  .trainer-profile-section{
+    padding:14px;
+    border-radius:16px;
+  }
+}
+
+
+/* Iteração 26 — acompanhamento abre o Personal já selecionado */
+.trainer-profile-relationship{
+  border:1px solid #b8ddd6;
+  background:#f1faf8;
+}
+.trainer-profile-relationship strong{
+  color:var(--accent);
+}
+
+
+/* Iteração 27 — vínculo, avaliação, versões e notificações */
+.relationship-decision-notice{
+  display:flex;
+  gap:12px;
+  align-items:flex-start;
+}
+.relationship-decision-notice.accepted{
+  border-color:#a9d9cd;
+  background:#f3fbf8;
+}
+.relationship-decision-notice.rejected{
+  border-color:#efc0ba;
+  background:#fff7f6;
+}
+.training-reminder-activate{
+  width:100%;
+  margin-top:7px;
+  padding:9px 11px;
+  border:1px solid #c9ded9;
+  border-radius:12px;
+  background:#f8fcfb;
+  color:var(--accent);
+  font-size:.68rem;
+  font-weight:850;
+  text-align:center;
+}
+.training-reminder-message{
+  display:block;
+  margin-top:4px;
+  color:var(--muted);
+  text-align:center;
+  font-size:.6rem;
+}
+
+.skinfold-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+}
+.version-list{
+  display:grid;
+  gap:7px;
+  margin-top:10px;
+}
+.version-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 10px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background:#fafcfc;
+}
+.version-row strong,
+.version-row small{
+  display:block;
+}
+.version-row small{
+  margin-top:2px;
+  color:var(--muted);
+}
+.plan-version-history{
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid var(--border);
+}
+.plan-version-history summary{
+  cursor:pointer;
+  color:var(--accent);
+  font-size:.7rem;
+  font-weight:850;
+}
+.routine-history-card .version-row .btn,
+.plan-version-history .version-row .btn{
+  flex:none;
+  min-height:34px;
+  padding:6px 9px;
+  font-size:.62rem;
+}
+.chart-bar{
+  fill:var(--accent);
+  opacity:.86;
+}
+
+@media(max-width:700px){
+  .skinfold-grid{
+    grid-template-columns:1fr 1fr;
+  }
+  .version-row{
+    align-items:flex-start;
+  }
+}
+
+@media(max-width:390px){
+  .skinfold-grid{
+    grid-template-columns:1fr;
+  }
+  .version-row{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+}
+
+/* Iteração 28: perfil do Personal, mobile-first */
+.own-trainer-hero{display:grid;justify-items:center;text-align:center;gap:6px;min-width:0}
+.own-trainer-photo{width:100%;min-width:0}
+.own-trainer-photo .photo-picker-row{display:grid;justify-items:center;gap:10px;min-width:0}
+.own-trainer-photo .trainer-profile-avatar{margin:0}
+.own-trainer-photo h1{margin:0;font-size:clamp(1.25rem,5vw,1.65rem);line-height:1.2;max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:center}
+.own-trainer-photo .grow{min-width:0;width:100%;text-align:center}
+.own-trainer-photo small{display:block}
+.own-trainer-vitrine .eyebrow{overflow-wrap:anywhere}
+.own-trainer-bio{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.own-trainer-delete{color:#b42318}
+.bottom-nav.nav-3 button{flex:1 1 0;min-width:0}
+
+/* Iteração 29: perfis e navegação */
+.profile-bubble{box-sizing:border-box;flex:0 0 38px;width:38px;height:38px;min-width:38px;max-width:38px;padding:0;aspect-ratio:1;border-radius:50%;overflow:hidden}
+.profile-bubble img,.linked-trainer-avatar img,.own-photo-button img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.linked-trainer-avatar{flex:0 0 58px;width:58px;height:58px;aspect-ratio:1;padding:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--soft);color:var(--accent);font-weight:800;border:1px solid var(--border)}
+.own-photo-button{padding:0;cursor:pointer;aspect-ratio:1;flex-shrink:0;border-radius:50%;overflow:hidden}
+.own-photo-view{position:relative;padding:40px 12px 12px}
+.own-photo-view .close{position:absolute;right:10px;top:8px}
+.own-photo-view img{display:block;width:100%;max-height:75vh;object-fit:contain;border-radius:12px}
+
+/* Iteração 30: avatars e avaliação */
+.topbar .profile-menu-wrap{flex:none;min-width:38px}
+.topbar button.profile-bubble{display:block;box-sizing:border-box;width:38px;height:38px;min-width:38px;min-height:38px;max-width:38px;max-height:38px;flex:none;padding:0;border-radius:50%;overflow:hidden;position:relative}
+.topbar button.profile-bubble img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;border-radius:50%}
+.topbar button.profile-bubble span{display:grid;place-items:center;width:100%;height:100%}
+.topbar .brand{letter-spacing:0;white-space:nowrap;font-size:clamp(.64rem,2.8vw,.9rem)}
+.compact-followup .relationship{display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:16px;padding:4px 8px}
+.compact-followup .linked-trainer-avatar{width:76px;height:76px;min-width:76px;min-height:76px;max-width:76px;max-height:76px;justify-self:center;position:relative;overflow:hidden;padding:0;border-radius:50%}
+.compact-followup .linked-trainer-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.progress-steps{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;box-sizing:border-box}
+.assessment-readonly{border:0;padding:0;margin:0;min-width:0;display:grid;gap:14px}
+.profile-bio-form{width:100%;text-align:left;display:grid;gap:10px}
+
+/* Iteracao 31 */
+.login-page .auth-brand-block{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:12px 0 20px}
+.login-page .auth-brand{font-size:clamp(2rem,8vw,3rem);letter-spacing:-.045em;white-space:nowrap}
+.login-mark{width:68px;height:68px;object-fit:contain;border-radius:18px}
+.login-page .login-support-row{justify-content:center;align-items:center}
+.login-page .login-support-row .auth-link.inline{margin:0 auto}
+.topbar{grid-template-columns:minmax(38px,1fr) auto minmax(38px,1fr)}
+.topbar .brand{font-size:clamp(1rem,4.5vw,1.4rem);font-weight:900;letter-spacing:-.025em;justify-self:center}
+.topbar-actions{justify-self:end;min-width:0}
+.topbar button.profile-bubble{aspect-ratio:1!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;max-height:40px!important;padding:0!important;border-radius:50%!important;flex:0 0 40px!important}
+.topbar button.profile-bubble img,.avatar img{display:block;object-fit:cover;width:100%;height:100%;border-radius:50%}
+.account-action-card>.eyebrow{margin-bottom:12px}
+.account-action-card>button{width:100%!important;min-height:48px!important;margin:0!important}
+.trainer-home-shortcuts.professional-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:480px){.topbar:has(.context-switch){grid-template-columns:38px 1fr auto;gap:6px}.topbar:has(.context-switch) .brand{font-size:clamp(.82rem,3.4vw,1rem)}.topbar:has(.context-switch) .context-switch{max-width:100px;flex-wrap:wrap}}
+
+.intake-link{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left;background:transparent;color:inherit;border:0;padding:4px;cursor:pointer;align-items:stretch}.intake-link:disabled{cursor:default;opacity:1}.intake-link small{color:var(--muted,#64748b)}button.card.intake-link{background:#fff;border:1px solid #dce5e2;padding:18px;border-radius:16px}.error-box{padding:14px;border:1px solid #b42318;background:#fff1f0;color:#912018;border-radius:12px}.assessment-readonly[hidden]{display:none!important}.account-action-card>.btn{box-sizing:border-box;min-height:48px;width:100%}.account-action-card .eyebrow{margin-bottom:12px}.topbar .brand{white-space:nowrap}.avatar{flex-shrink:0;aspect-ratio:1;overflow:hidden}.linked-trainer-avatar{flex-shrink:0}.login-support-row{justify-content:center!important}
+
+/* Iteração 32 — formulários de acompanhamento */
+.intake-flow{gap:20px}.intake-flow h1,.intake-flow h2,.intake-flow h3,.intake-flow h4{margin:0}.intake-flow .card{display:flex;flex-direction:column;gap:16px}.intake-flow .field,.intake-assessment .field{gap:8px}.intake-general>.field+.field{margin-top:6px}.intake-request-card p{margin:0;line-height:1.5}.intake-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:8px}.intake-actions>.btn{min-height:48px;width:100%;box-sizing:border-box;white-space:normal}.intake-flow .section-title>.btn{flex:0 0 44px;min-width:44px;min-height:44px;padding:0}.intake-flow .intake-day{padding:0;gap:0;overflow:hidden}.intake-flow .intake-day-toggle{padding:18px;min-height:74px}.intake-day-toggle small{display:flex;justify-content:space-between;align-items:center;gap:8px}.intake-day-body{display:flex;flex-direction:column;gap:20px;padding:0 16px 18px}.intake-group{display:flex;flex-direction:column;gap:12px;border-top:1px solid #dce5e2;padding-top:18px}.intake-group p{margin:0;overflow-wrap:anywhere}.intake-choices{gap:8px;flex-wrap:wrap}.intake-choices .chip-button{min-height:42px;white-space:normal;text-align:center}.intake-meal,.intake-session{border:1px solid #dce5e2;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:12px;min-width:0}.intake-meal .intake-link small{overflow-wrap:anywhere}.intake-preline{white-space:pre-line;overflow-wrap:anywhere}button.card.intake-pending{background:#fff7e6;border:2px solid #c58525;color:#573600;box-shadow:0 2px 8px #80500012}button.card.intake-pending small{color:#754c10}.intake-assessment .card{display:flex;flex-direction:column;gap:16px}.intake-assessment .card>.stack{gap:22px}.intake-assessment .screening-list{margin-top:10px;gap:12px}.intake-assessment .screening-row{padding:12px 0}.intake-assessment .assessment-readonly{display:flex;flex-direction:column;gap:16px}.intake-assessment .assessment-readonly[hidden]{display:none!important}
+
+/* Iteração 33 — rotina mais rápida e triagem com descrição */
+.screening-row{flex-wrap:wrap}.screening-detail{flex:1 0 100%;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#fff5e9}.screening-detail textarea{min-height:72px}.screening-detail-saved{display:flex;flex-direction:column;gap:8px}.screening-detail-saved p{margin:0;font-size:.8rem;line-height:1.4;white-space:pre-line}
+.intake-steps{display:flex;gap:6px;list-style:none;margin:0;padding:0;flex-wrap:wrap}.intake-steps li{display:flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;color:var(--muted,#64748b);padding:6px 10px;border-radius:999px;border:1px solid var(--border)}.intake-steps li span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#eef2f1;font-size:.7rem}.intake-steps li.active{color:var(--accent);border-color:var(--accent)}.intake-steps li.active span,.intake-steps li.done span{background:var(--accent);color:#fff}
+.intake-progress{display:flex;flex-direction:column;gap:6px}.intake-progress-bar{height:8px;border-radius:999px;background:#eef2f1;overflow:hidden}.intake-progress-bar span{display:block;height:100%;background:var(--accent);transition:width .2s}
+.intake-day-status{font-weight:800}.intake-day-status.done{color:var(--accent)}.intake-flow .intake-day.is-filled{border-color:var(--accent)}
+.intake-replicate{border:1px dashed var(--accent);background:var(--soft)}.intake-replicate p{margin:0}.intake-review-hint{text-align:center}
