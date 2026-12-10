@@ -4,6 +4,7 @@ import { Button, Card, Empty, Field, Pill, Shell } from "../components";
 import { get, post } from "../lib/api";
 import { navigate } from "../lib/router";
 import { useAuth } from "../lib/auth";
+import { cyclePhases } from "../lib/cycle-phases";
 import { MUSCLE_GROUPS, REP_OPTIONS, REST_OPTIONS, SET_OPTIONS, restLabel } from "../lib/exercise-library";
 
 const DAY_SHORT=["","SEG","TER","QUA","QUI","SEX","SÁB","DOM"];
@@ -85,7 +86,7 @@ export function PlanPage(){
     try{
       await post(`/api/plans/${plan.id}/revise`,{content:plan.content});
       setDirty(false);
-      setMessage("Ajustes salvos como nova versão.");
+      setMessage("Rascunho guardado. Quando quiser, toque em Aprovar e liberar.");
       await load();
     }catch(err){setMessage((err as Error).message)}
   }
@@ -106,14 +107,19 @@ export function PlanPage(){
   const content=plan?.content;
   const selected=content?.weeks?.find((w:any)=>Number(w.weekNumber)===week);
   const sessionItems=(selected?.sessions||[]).map((s:any,index:number)=>({s,index,key:sessionKey(s,index)}))
-    .sort((a:any,b:any)=>calendarPos(a.s.dayOfWeek)-calendarPos(b.s.dayOfWeek)||a.index-b.index);
+    .sort((a:any,b:any)=>calendarPos(a.s.dayOfWeek)-calendarPos(b.s.dayOfWeek)||a.index-b.index)
+    .map((item:any,_:number,all:any[])=>{
+      const sameDay=all.filter((x:any)=>Number(x.s.dayOfWeek)===Number(item.s.dayOfWeek)&&x.s.modality!=="Descanso");
+      return {...item,dayOrder:sameDay.indexOf(item)+1,dayCount:sameDay.length};
+    });
   const modalities=Array.from(new Set(
     sessionItems
       .map(({s}:any)=>s.modality)
       .filter((m:string)=>m&&m!=="Descanso")
   )) as string[];
 
-  const phase=content?.phases?.find((p:any)=>week>=Number(p.startWeek)&&week<=Number(p.endWeek));
+  const phases=content?cyclePhases(content):[];
+  const phase=phases.find((p:any)=>week>=Number(p.startWeek)&&week<=Number(p.endWeek));
   const cycleStart=sundayOf(plan?.start_date||String(plan?.created_at||new Date().toISOString()).slice(0,10));
   const weekStart=addDays(cycleStart,(week-1)*7);
   const weekEnd=addDays(weekStart,6);
@@ -243,6 +249,41 @@ export function PlanPage(){
     mutateSession(sessionIndex,s=>({...s,exercises:(s.exercises||[]).filter((_:any,i:number)=>i!==exerciseIndex)}));
   }
 
+  // Personal: transformar o dia em descanso, voltar a treinar ou remover um treino repetido,
+  // desta semana em diante.
+  function changeDayFromWeek(sessionIndex:number,mode:"rest"|"train"|"remove"){
+    const before=currentSession(sessionIndex);
+    if(!before)return;
+    const dayLabel=DAY_LONG[before.dayOfWeek]?.toLowerCase();
+    if(mode==="rest"&&!window.confirm(`Deixar ${dayLabel} como dia de descanso desta semana em diante? Os exercícios deste dia saem da ficha.`))return;
+    if(mode==="remove"&&!window.confirm(`Remover este treino de ${dayLabel} desta semana em diante?`))return;
+    setDirty(true);
+    setPlan((current:any)=>{
+      const clone=structuredClone(current);
+      for(const w of clone.content.weeks){
+        if(Number(w.weekNumber)<week)continue;
+        const list:any[]=w.sessions||[];
+        if(mode==="remove"){
+          const same=list[sessionIndex];
+          const isCurrent=Number(w.weekNumber)===week;
+          if(same&&(isCurrent||(Number(same.dayOfWeek)===Number(before.dayOfWeek)&&same.modality===before.modality&&same.sessionType===before.sessionType)))list.splice(sessionIndex,1);
+          continue;
+        }
+        const first=list.findIndex((x:any)=>Number(x.dayOfWeek)===Number(before.dayOfWeek));
+        const kept=list.filter((x:any)=>Number(x.dayOfWeek)!==Number(before.dayOfWeek));
+        const replacement=mode==="rest"
+          ?{dayOfWeek:before.dayOfWeek,modality:"Descanso",sessionType:"Descanso",title:"Descanso",details:"Dia de descanso",exercises:[]}
+          :{dayOfWeek:before.dayOfWeek,modality:"Musculação",sessionType:"ABC",title:"Musculação • ABC",details:"",exercises:[]};
+        kept.splice(first<0?kept.length:Math.min(first,kept.length),0,replacement);
+        w.sessions=kept;
+      }
+      return clone;
+    });
+    if(mode==="rest"||mode==="remove"){setActiveTab("Semana");setActiveSessionKey("")}
+    if(mode==="train"){setActiveTab("Musculação");setActiveSessionKey("")}
+    setMessage(mode==="rest"?`${DAY_LONG[before.dayOfWeek]} ficou como descanso. Salve para valer.`:mode==="train"?`${DAY_LONG[before.dayOfWeek]} voltou a ter treino. Adicione os exercícios.`:"Treino removido. Salve para valer.");
+  }
+
   function addExercise(sessionIndex:number,exercise:any){
     mutateSession(sessionIndex,s=>({...s,exercises:[...(s.exercises||[]),exercise]}));
   }
@@ -265,6 +306,7 @@ export function PlanPage(){
   }
 
   function openSession(item:any){
+    if(item.s.modality==="Descanso")return;
     setActiveTab(item.s.modality);
     setActiveSessionKey(item.key);
   }
@@ -283,9 +325,8 @@ export function PlanPage(){
     <div className="stack">
       <div className={`training-page-heading ${viewingAnotherAthlete?"professional":"athlete"}`}>
         <div>
-          {viewingAnotherAthlete&&<div className="eyebrow">PRESCRIÇÃO{athleteName?` DE ${athleteName.toUpperCase()}`:" DO ALUNO"}</div>}
-          {viewingAnotherAthlete&&content&&<small className="training-plan-label">Nome do ciclo</small>}
-          <h1 className="training-plan-title">{viewingAnotherAthlete?(displayPlanTitle(plan?.title)||"Novo ciclo"):"Treinos"}</h1>
+          {viewingAnotherAthlete&&<div className="eyebrow">PRESCRIÇÃO DO ALUNO</div>}
+          <h1 className="training-plan-title">{viewingAnotherAthlete?(athleteName||"Aluno"):"Treinos"}</h1>
           {!viewingAnotherAthlete&&content&&<p className="training-plan-subtitle">Full Body + corrida • meta 21,1 km</p>}
         </div>
       </div>
@@ -312,23 +353,29 @@ export function PlanPage(){
             <div className="training-cycle-top">
               <button onClick={()=>setWeek(w=>Math.max(1,w-1))} aria-label="Semana anterior">‹</button>
               <div>
+                {viewingAnotherAthlete&&<span className="training-cycle-name">{displayPlanTitle(plan?.title)||"Ciclo de treinamento"}</span>}
                 <strong>Semana {week}/{content.durationWeeks} • {phase?.name||"Ciclo atual"}</strong>
                 <small>{fmtDate(weekStart)} a {fmtDate(weekEnd)}</small>
               </div>
               <button onClick={()=>setWeek(w=>Math.min(content.durationWeeks,w+1))} aria-label="Próxima semana">›</button>
             </div>
+            {phases.length>1&&<div className="cycle-phase-strip">
+              {phases.map((p:any)=><button type="button" key={p.name} className={p===phase?"active":""} onClick={()=>setWeek(Number(p.startWeek))}>
+                <strong>{p.name}</strong><small>Sem. {p.startWeek}{Number(p.endWeek)>Number(p.startWeek)?`–${p.endWeek}`:""}</small>
+              </button>)}
+            </div>}
+            {phase?.focus&&phases.length>1&&<p className="cycle-phase-focus">{phase.focus}</p>}
           </Card>
 
           {professionalEditable&&<Card className="professional-plan-actions">
             <div className="plan-status-line">
-              <Pill active={plan?.version_status==="PUBLISHED"}>{plan?.version_status==="PUBLISHED"?"Liberado para o aluno":"Rascunho • ainda não liberado"}</Pill>
-              {dirty&&<small className="plan-dirty">Alterações não salvas</small>}
+              <Pill active={plan?.version_status==="PUBLISHED"&&!dirty}>{dirty?"Alterações não salvas":plan?.version_status==="PUBLISHED"?"✓ Liberado para o aluno":"Rascunho • ainda não liberado"}</Pill>
             </div>
-            <p className="muted">Os ajustes que você fizer num treino valem desta semana em diante.</p>
-            <div className="actions">
-              <Button variant="secondary" disabled={!dirty} onClick={saveRevision}>Salvar alterações</Button>
-              {canApprove&&plan?.version_status!=="PUBLISHED"&&<Button onClick={approve}>{dirty?"Salvar e liberar":"Aprovar e liberar"}</Button>}
-            </div>
+            {dirty&&<p className="muted">As mudanças valem desta semana em diante. Escolha se libera agora ou guarda como rascunho.</p>}
+            {(dirty||plan?.version_status!=="PUBLISHED")&&<div className={`plan-action-row ${dirty?"two":""}`}>
+              {dirty&&<Button variant="secondary" onClick={saveRevision}>Guardar rascunho</Button>}
+              {canApprove&&<Button onClick={approve}>{dirty?"Salvar e liberar":"Aprovar e liberar"}</Button>}
+            </div>}
 
             {versions.length>1&&<details className="plan-version-history">
               <summary>Histórico de versões</summary>
@@ -366,6 +413,7 @@ export function PlanPage(){
                 sessions={sessionItems}
                 todayIso={todayIso}
                 onOpenSession={openSession}
+                onMakeTrain={professionalEditable?(index:number)=>changeDayFromWeek(index,"train"):undefined}
               />
             : <ModalityView
                 modality={activeTab}
@@ -383,6 +431,8 @@ export function PlanPage(){
                 onReorder={(sessionIndex:number,from:number,to:number)=>reorderExercise(sessionIndex,from,to)}
                 onReorderCommit={(sessionIndex:number)=>commitExerciseOrder(sessionIndex)}
                 onAdd={(sessionIndex:number,exercise:any)=>addExercise(sessionIndex,exercise)}
+                onSetRest={professionalEditable?(sessionIndex:number)=>changeDayFromWeek(sessionIndex,"rest"):undefined}
+                onRemoveSession={professionalEditable?(sessionIndex:number)=>changeDayFromWeek(sessionIndex,"remove"):undefined}
               />}
 
           {readOnly&&<div className="info-box">Você está revisando a solicitação. Aceite o vínculo para fazer alterações profissionais.</div>}
@@ -400,7 +450,7 @@ export function PlanPage(){
   </Shell>;
 }
 
-function WeekOverview({weekStart,sessions,todayIso,onOpenSession}:{week:number;weekStart:string;sessions:any[];todayIso:string;onOpenSession:(item:any)=>void}){
+function WeekOverview({weekStart,sessions,todayIso,onOpenSession,onMakeTrain}:{week:number;weekStart:string;sessions:any[];todayIso:string;onOpenSession:(item:any)=>void;onMakeTrain?:(index:number)=>void}){
   return <div className="stack">
     <Card>
       <div className="eyebrow">CALENDÁRIO DA SEMANA</div>
@@ -430,10 +480,18 @@ function WeekOverview({weekStart,sessions,todayIso,onOpenSession}:{week:number;w
           const {s}=item;
           const date=dayDate(weekStart,s.dayOfWeek);
           const isToday=date===todayIso;
+          if(s.modality==="Descanso")return <div key={item.key} className={`training-week-row rest ${isToday?"today":""}`}>
+            <span className="training-week-row-icon">😴</span>
+            <div className="grow">
+              <div className="training-row-title"><strong>{DAY_LONG[s.dayOfWeek]} • Descanso</strong>{isToday&&<Pill active>Hoje</Pill>}</div>
+              <small>{fmtDate(date)} • Dia de recuperação</small>
+            </div>
+            {onMakeTrain&&<button type="button" className="rest-to-train" onClick={()=>onMakeTrain(item.index)}>Virar treino</button>}
+          </div>;
           return <button key={item.key} className={`training-week-row ${isToday?"today":""}`} onClick={()=>onOpenSession(item)}>
             <span className="training-week-row-icon">{modalityIcon(s.modality)}</span>
             <div className="grow">
-              <div className="training-row-title"><strong>{DAY_LONG[s.dayOfWeek]} • {s.sessionType}</strong>{isToday&&<Pill active>Hoje</Pill>}</div>
+              <div className="training-row-title"><strong>{DAY_LONG[s.dayOfWeek]} • {s.sessionType}{item.dayCount>1?` (treino ${item.dayOrder})`:""}</strong>{isToday&&<Pill active>Hoje</Pill>}</div>
               <small>{fmtDate(date)} • {s.modality}</small>
             </div>
             <span>›</span>
@@ -444,7 +502,7 @@ function WeekOverview({weekStart,sessions,todayIso,onOpenSession}:{week:number;w
   </div>;
 }
 
-function ModalityView({modality,items,selectedItem,week,weekStart,todayIso,canChange,canAdd,savingSession,planId,onSelect,onRemove,onReorder,onReorderCommit,onAdd}:any){
+function ModalityView({modality,items,selectedItem,week,weekStart,todayIso,canChange,canAdd,savingSession,planId,onSelect,onRemove,onReorder,onReorderCommit,onAdd,onSetRest,onRemoveSession}:any){
   if(!items.length)return <Card><Empty title={`Sem ${modality} nesta semana`} text="Escolha outra modalidade ou avance para a próxima semana."/></Card>;
 
   return <div className={`stack modality-view modality-${String(modality).toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}>
@@ -469,7 +527,7 @@ function ModalityView({modality,items,selectedItem,week,weekStart,todayIso,canCh
         return <button key={item.key} className={`${isActive?"active":""} ${isToday?"today":""}`} onClick={()=>onSelect(item)}>
           <span>{modalityIcon(modality)}</span>
           <strong>{sessionTabLabel(item.s)}</strong>
-          <small>{DAY_SHORT[item.s.dayOfWeek]} • {fmtShortDate(date)}{isToday?" • Hoje":""}</small>
+          <small>{DAY_SHORT[item.s.dayOfWeek]} • {fmtShortDate(date)}{item.dayCount>1?` • treino ${item.dayOrder}`:""}{isToday?" • Hoje":""}</small>
         </button>;
       })}
     </div>
@@ -487,11 +545,14 @@ function ModalityView({modality,items,selectedItem,week,weekStart,todayIso,canCh
       onReorder={(from:number,to:number)=>onReorder(selectedItem.index,from,to)}
       onReorderCommit={()=>onReorderCommit(selectedItem.index)}
       onAdd={(exercise:any)=>onAdd(selectedItem.index,exercise)}
+      onSetRest={onSetRest?()=>onSetRest(selectedItem.index):undefined}
+      onRemoveSession={onRemoveSession&&selectedItem.dayCount>1?()=>onRemoveSession(selectedItem.index):undefined}
+      dayLabel={selectedItem.dayCount>1?`Treino ${selectedItem.dayOrder} de ${selectedItem.dayCount} neste dia`:""}
     />}
   </div>;
 }
 
-function SessionDetail({item,modality,week,weekStart,canChange,canAdd,saving,planId,onRemove,onReorder,onReorderCommit,onAdd}:any){
+function SessionDetail({item,modality,week,weekStart,canChange,canAdd,saving,planId,onRemove,onReorder,onReorderCommit,onAdd,onSetRest,onRemoveSession,dayLabel}:any){
   const session=item.s;
   const date=dayDate(weekStart,session.dayOfWeek);
 
@@ -507,6 +568,9 @@ function SessionDetail({item,modality,week,weekStart,canChange,canAdd,saving,pla
       onReorder={onReorder}
       onReorderCommit={onReorderCommit}
       onAdd={onAdd}
+      onSetRest={onSetRest}
+      onRemoveSession={onRemoveSession}
+      dayLabel={dayLabel}
     />;
   }
 
@@ -521,7 +585,7 @@ function SessionDetail({item,modality,week,weekStart,canChange,canAdd,saving,pla
   return <GenericSportSession session={session} date={date}/>;
 }
 
-function StrengthSession({session,date,timerKey,canChange,canAdd,saving,onRemove,onReorder,onReorderCommit,onAdd}:any){
+function StrengthSession({session,date,timerKey,canChange,canAdd,saving,onRemove,onReorder,onReorderCommit,onAdd,onSetRest,onRemoveSession,dayLabel}:any){
   const [editing,setEditing]=useState(false);
 
   return <div className="stack strength-execution-view">
@@ -531,6 +595,7 @@ function StrengthSession({session,date,timerKey,canChange,canAdd,saving,onRemove
         <div className="strength-sheet-title">
           <div className="eyebrow">{DAY_LONG[session.dayOfWeek]} • {fmtDate(date)}</div>
           <h2>🔵 {session.sessionType}</h2>
+          {dayLabel&&<small className="strength-day-label">{dayLabel}</small>}
         </div>
         {canChange&&<button
           type="button"
@@ -551,7 +616,14 @@ function StrengthSession({session,date,timerKey,canChange,canAdd,saving,onRemove
           />
         : <Empty title="Sem exercícios cadastrados" text="Esta sessão ainda não possui exercícios."/>}
 
-      {canAdd&&editing&&<ExerciseAdder onAdd={onAdd}/>} 
+      {canAdd&&editing&&<ExerciseAdder onAdd={onAdd}/>}
+      {canAdd&&editing&&(onSetRest||onRemoveSession)&&<div className="day-kind-row">
+        <span className="field-label">Este dia</span>
+        <div className="day-kind-actions">
+          {onSetRest&&<Button variant="secondary" onClick={onSetRest}>😴 Virar descanso</Button>}
+          {onRemoveSession&&<Button variant="secondary" onClick={onRemoveSession}>Remover este treino</Button>}
+        </div>
+      </div>}
       {saving&&<small className="session-saving">Salvando…</small>}
     </Card>
   </div>;

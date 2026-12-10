@@ -130,3 +130,9 @@ Quando um Personal encerra a conta no mesmo dia:
 - A semana do app começa no domingo (padrão do calendário brasileiro). O dado continua com `dayOfWeek` 1=segunda … 7=domingo; só a ordem de exibição muda. A prescrição manual grava as sessões já ordenadas de domingo a sábado.
 - Ajuste do Personal na tela do plano é aplicado à semana aberta e às seguintes, na sessão equivalente (mesmo dia, modalidade e tipo). Semanas anteriores ficam como estavam.
 - A cópia da rotina para todos os dias continua copiando o fim de semana, mas marca sábado e domingo para revisão em vez de bloquear o envio (decisão do Phil: um lembrete é suficiente).
+
+## Iteração 37: fases do ciclo e dia de descanso
+
+- Fases padrão em terços da duração: Iniciação, Desenvolvimento e Meta (12 semanas = 1–4, 5–8, 9–12). Calculadas no frontend (`src/lib/cycle-phases.ts`) para planos antigos e gravadas pelo Worker nos novos. Edição do texto das fases fica para depois.
+- Dia de descanso é uma sessão `modality: "Descanso"` no conteúdo do plano. A aprovação só exige exercícios em sessões de Musculação, então descanso libera normalmente.
+- Os três treinos de segunda no plano do Felipe eram cadastro (três sessões na segunda), não erro de exibição. Agora ficam numerados e podem ser removidos.

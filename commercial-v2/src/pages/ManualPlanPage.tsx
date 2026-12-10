@@ -41,6 +41,7 @@ export function ManualPlanPage(){
  const patch=(i:number,x:Partial<Session>)=>setSessions(old=>old.map((s,j)=>i===j?{...s,...x}:s));
  const daySessions=sessions.map((s,i)=>({s,i})).filter(x=>x.s.dayOfWeek===day);
  function addSession(){setSessions(x=>[...x,{dayOfWeek:day,modality:"Musculação",sessionType:"ABC",notes:"",stations:[],exercises:[]}]);setComposer(null)}
+ function markRest(){const n=daySessions.reduce((t,x)=>t+x.s.exercises.length,0);if(!window.confirm(`Deixar ${DAYS[day-1].toLowerCase()} como dia de descanso?${n?` Os ${n} exercícios deste dia serão removidos.`:""}`))return;setSessions(x=>x.filter(s=>s.dayOfWeek!==day));setComposer(null);setNotice(`${DAYS[day-1]} ficou como dia de descanso.`)}
  function removeSession(i:number){if(sessions[i].exercises.length&&!window.confirm("Remover este treino e os exercícios dele?"))return;setSessions(x=>x.filter((_,k)=>k!==i));setComposer(null)}
  function moveExercise(si:number,from:number,to:number){const list=[...sessions[si].exercises];if(to<0||to>=list.length)return;const [m]=list.splice(from,1);list.splice(to,0,m);patch(si,{exercises:list})}
  function commitExercise(){if(!composer)return;const name=(composer.name==="__custom__"?composer.custom:composer.name).trim();if(!name){setMessage("Escolha ou digite o nome do exercício.");return}if(!composer.sets.trim()||!composer.reps.trim()||!composer.restSeconds){setMessage("Escolha séries, repetições e descanso.");return}
@@ -73,7 +74,7 @@ export function ManualPlanPage(){
 
    {!building?<Button onClick={()=>setBuilding(true)}>Montar treino da semana</Button>:<>
     <Card className="plan-week-card"><div><h2>3. Treino da semana</h2><p className="muted">Escolha o dia e toque em <strong>+ Exercício</strong>: grupo muscular, exercício, séries, repetições e descanso.</p></div>
-     <div className="plan-day-tabs" role="tablist">{TAB_ORDER.map(i=>{const d=SHORT[i];const list=sessions.filter(s=>s.dayOfWeek===i+1);const count=list.reduce((n,s)=>n+s.exercises.length,0);return <button key={d} type="button" role="tab" aria-selected={day===i+1} className={`plan-day-tab ${day===i+1?"active":""} ${list.length?"has":""}`} onClick={()=>{setDay(i+1);setComposer(null);setNotice("")}}><strong>{d}</strong><small>{list.length?(count?`${count} ex.`:"treino"):"—"}</small></button>})}</div>
+     <div className="plan-day-tabs" role="tablist">{TAB_ORDER.map(i=>{const d=SHORT[i];const list=sessions.filter(s=>s.dayOfWeek===i+1);const count=list.reduce((n,s)=>n+s.exercises.length,0);return <button key={d} type="button" role="tab" aria-selected={day===i+1} className={`plan-day-tab ${day===i+1?"active":""} ${list.length?"has":""}`} onClick={()=>{setDay(i+1);setComposer(null);setNotice("")}}><strong>{d}</strong><small>{list.length?(count?`${count} ex.`:"treino"):"descanso"}</small></button>})}</div>
      <div className="plan-day-panel">
       <div className="plan-day-title"><h3>{DAYS[day-1]}</h3>{!saved&&sessions.some(s=>s.dayOfWeek!==day)&&<select className="plan-copy-select" value="" onChange={e=>{if(e.target.value)copyDayFrom(Number(e.target.value))}}><option value="">Copiar de outro dia…</option>{TAB_ORDER.map(i=>{const d=DAYS[i];return i+1!==day&&sessions.some(s=>s.dayOfWeek===i+1)?<option key={d} value={i+1}>{d}</option>:null})}</select>}</div>
       {!daySessions.length&&<div className="plan-empty-day"><span aria-hidden="true">😴</span><p>Sem treino programado. Dia de descanso.</p></div>}
@@ -100,7 +101,7 @@ export function ManualPlanPage(){
        {!saved&&composer?.session!==i&&<Button variant="secondary" className="add-exercise-btn" disabled={s.exercises.length>=30} onClick={()=>{setComposer(newComposer(i));setNotice("")}}>+ Exercício</Button>}
        <Field label="Observações da sessão"><input disabled={saved} maxLength={1000} value={s.notes} onChange={e=>patch(i,{notes:e.target.value})} placeholder="Ex.: aquecimento de 10 min na esteira"/></Field>
       </div>)}
-      {!saved&&<Button variant="secondary" className="add-session-btn" disabled={sessions.length>=56} onClick={addSession}>+ Treino neste dia</Button>}
+      {!saved&&<div className="plan-day-actions"><Button variant="secondary" className="add-session-btn" disabled={sessions.length>=56} onClick={addSession}>{daySessions.length?"+ Outro treino no mesmo dia":"+ Adicionar treino neste dia"}</Button>{daySessions.length>0&&<Button variant="secondary" className="rest-day-btn" onClick={markRest}>😴 Marcar como descanso</Button>}</div>}
      </div>
     </Card>
     <div className="plan-save-bar"><small>{sessions.length} treino{sessions.length===1?"":"s"} na semana • {totalExercises} exercício{totalExercises===1?"":"s"}</small>{!saved?<Button disabled={busy} onClick={save}>{busy?"Salvando…":"Salvar treino"}</Button>:<Button onClick={()=>navigate(`/app/plan?athlete=${encodeURIComponent(athlete)}`)}>Revisar e liberar</Button>}</div>

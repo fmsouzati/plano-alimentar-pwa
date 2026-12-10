@@ -3118,3 +3118,22 @@ section{
 .intake-weekend-review{border:2px solid #f59e0b;background:#fffbeb}
 .intake-weekend-review p{margin:0 0 6px}
 .intake-day-status.review{color:#b45309}
+
+/* Iteração 37 — prescrição do Personal */
+.training-cycle-name{display:block;font-size:.72rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.cycle-phase-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.cycle-phase-strip button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:1px solid var(--border);background:#fbfcfc}
+.cycle-phase-strip button strong{font-size:.74rem}.cycle-phase-strip button small{font-size:.66rem;color:var(--muted)}
+.cycle-phase-strip button.active{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+.cycle-phase-focus{margin:8px 0 0;text-align:center;font-size:.78rem;color:var(--muted)}
+.plan-action-row{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+.plan-action-row.two{grid-template-columns:1fr 1fr}
+.plan-action-row button{width:100%;margin:0}
+.add-exercise-button{display:block;width:100%;min-height:46px;margin-top:12px;border:1.5px dashed var(--accent);border-radius:14px;background:var(--soft);color:var(--accent);font-weight:800;font-size:.9rem}
+.day-kind-row{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.day-kind-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.day-kind-actions button{width:100%;margin:0}
+.strength-day-label{display:block;color:var(--muted);font-size:.74rem;font-weight:700}
+.training-week-row.rest{display:flex;align-items:center;gap:10px;opacity:.95;background:#f7f8f8}
+.rest-to-train{padding:8px 10px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:800;font-size:.74rem;background:#fff}
+.plan-day-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.plan-day-actions button{width:100%;margin:0}
+@media(max-width:420px){.plan-day-actions{grid-template-columns:1fr}}

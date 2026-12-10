@@ -1618,6 +1618,14 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json(await transcribeAudio(env, file));
   }
 
+  function cyclePhases(n:number){
+    const a=Math.round(n/3),b=Math.round(2*n/3);
+    return [
+      {name:'Iniciação',startWeek:1,endWeek:a,focus:'Adaptação, técnica e criação de rotina'},
+      {name:'Desenvolvimento',startWeek:a+1,endWeek:b,focus:'Progressão de carga e volume'},
+      {name:'Meta',startWeek:b+1,endWeek:n,focus:'Consolidação e chegada ao objetivo'},
+    ];
+  }
   if(method==='POST'&&path==='/api/plans/manual'){
     const user=await requireUser(env,request);const body=await readJson<any>(request);if(!body||typeof body!=='object')return error('Dados inválidos.',422);const athleteId=clean(body.athleteUserId);
     if(!user.roles.includes('PERSONAL_TRAINER')||!(await canProfessionallyWriteAthlete(env,user,athleteId)))return error('Sem permissão.',403);
@@ -1633,7 +1641,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const preferences={strengthPriorities:priorities,equipment:clean(prefs.equipment).slice(0,2000),desiredRestDays:Math.max(0,Math.min(6,Number(prefs.desiredRestDays)||0)),notes:clean(prefs.notes).slice(0,2000)};
     const routineId=uuid();const planId=uuid();const versionId=uuid();const max=await env.DB.prepare("SELECT MAX(version_number) v FROM sport_routines WHERE athlete_user_id=?").bind(athleteId).first<any>();
     const cleanRows=rows.map((s:any)=>({dayOfWeek:s.dayOfWeek,modality:s.modality,sessionType:s.sessionType.trim(),details:typeof s.details?.notes==='string'?s.details.notes.slice(0,1000):'',stations:Array.isArray(s.details?.stations)?s.details.stations.filter((v:any)=>typeof v==='string').slice(0,8).map((v:string)=>v.slice(0,80)):[],exercises:Array.isArray(s.exercises)?s.exercises.filter((e:any)=>e&&typeof e.name==='string'&&e.name.trim()).slice(0,30).map((e:any)=>({name:e.name.trim().slice(0,120),muscleGroup:typeof e.muscleGroup==='string'?e.muscleGroup.slice(0,40):'',sets:String(e.sets??'').slice(0,20),reps:String(e.reps??'').slice(0,40),durationMinutes:0,restSeconds:Math.max(0,Math.min(600,Math.round(Number(e.restSeconds)||0))),notes:typeof e.notes==='string'?e.notes.slice(0,300):''})):[]}));
-    const content={summary:objective,durationWeeks:weeks,phases:[{name:'Ciclo manual',startWeek:1,endWeek:weeks,focus:objective}],weeks:Array.from({length:weeks},(_,i)=>({weekNumber:i+1,focus:objective,sessions:cleanRows.filter((s:any)=>s.modality!=='Descanso').map((s:any)=>({...s,title:`${s.modality} • ${s.sessionType}`,details:[s.details,s.stations.length?`Estações: ${s.stations.join(", ")}`:""] .filter(Boolean).join(" • "),exercises:s.exercises}))})),preferences};
+    const content={summary:objective,durationWeeks:weeks,phases:cyclePhases(weeks),weeks:Array.from({length:weeks},(_,i)=>({weekNumber:i+1,focus:objective,sessions:cleanRows.filter((s:any)=>s.modality!=='Descanso').map((s:any)=>({...s,title:`${s.modality} • ${s.sessionType}`,details:[s.details,s.stations.length?`Estações: ${s.stations.join(", ")}`:""] .filter(Boolean).join(" • "),exercises:s.exercises}))})),preferences};
     await env.DB.batch([
       env.DB.prepare("INSERT INTO sport_routines(id,athlete_user_id,created_by_user_id,source,description,version_number,preferences_json) VALUES(?,?,?,'MANUAL',?,?,?)").bind(routineId,athleteId,user.id,objective,Number(max?.v||0)+1,JSON.stringify(preferences)),
       ...cleanRows.map((s:any,i:number)=>env.DB.prepare("INSERT INTO sport_routine_sessions(id,routine_id,day_of_week,order_in_day,modality,session_type,details_json) VALUES(?,?,?,?,?,?,?)").bind(uuid(),routineId,s.dayOfWeek,cleanRows.slice(0,i+1).filter((x:any)=>x.dayOfWeek===s.dayOfWeek).length,s.modality,s.sessionType,JSON.stringify({notes:s.details,stations:s.stations,exercises:s.exercises}))),

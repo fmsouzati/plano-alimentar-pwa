@@ -189,10 +189,10 @@ export function RegisterPage() {
 
       <div className={`choice-grid two ${role?"registration-role-selected":""}`}>
         <button type="button" className={`choice ${role==="ALUNO"?"selected":""}`} onClick={()=>chooseRole("ALUNO")}>
-          <strong>Sou atleta/aluno</strong><small>Treino por conta própria ou com Personal.</small>
+          <strong>Sou atleta/aluno</strong><small>Quero treinar com acompanhamento do meu Personal.</small>
         </button>
         <button type="button" className={`choice ${role==="PERSONAL_TRAINER"?"selected":""}`} onClick={()=>chooseRole("PERSONAL_TRAINER")}>
-          <strong>Sou treinador</strong><small>Quero testar o acompanhamento de alunos.</small>
+          <strong>Sou treinador</strong><small>Quero realizar o acompanhamento dos meus alunos.</small>
         </button>
       </div>
 
@@ -245,7 +245,7 @@ export function ForgotPasswordPage(){
       <div className="login-intro">
       <div className="eyebrow">RECUPERAR ACESSO</div>
       <h1>Esqueceu sua senha?</h1>
-      <p className="muted">Informe o e-mail da conta. No beta, um Admin Master libera um link seguro e de uso único para você definir uma nova senha.</p>
+      <p className="muted">Informe o e-mail da sua conta. Nossa equipe confirma a solicitação e envia um link seguro, de uso único, para você criar uma nova senha.</p>
       </div>
       <form className="stack login-form" onSubmit={submit}>
         <Field label="E-mail"><input value={email} onChange={e=>setEmail(e.target.value)} type="email" autoComplete="email" placeholder="voce@email.com" required/></Field>

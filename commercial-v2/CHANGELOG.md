@@ -359,3 +359,14 @@ Ajustes da validação do Personal (prescrição e semana):
 - título da prescrição mostra `PRESCRIÇÃO DE <ALUNO>` e o rótulo `Nome do ciclo` acima do nome do ciclo;
 - `+ Adicionar exercício` na tela do plano usa o mesmo passo a passo da prescrição (grupo → exercício → séries), com botões `3 séries`, `8–12 reps`, descanso e a frase `Vai ficar: 3 séries de 8–12 repetições, descanso de 1min 30s`; sem valores pré-preenchidos sem explicação;
 - rotina do aluno: depois de `Copiar para todos os outros dias`, sábado e domingo ficam marcados `⚠ Revisar` e aparece o lembrete `Revise o fim de semana`, com botões para abrir cada dia.
+
+## 0.34.0 — 2026-12-10
+Prescrição do Personal, segunda rodada de validação:
+- topo da prescrição: `PRESCRIÇÃO DO ALUNO` com o nome do aluno em destaque; o nome do ciclo fica no cartão da semana, acima de `Semana 1/12 • <fase>`;
+- ciclo dividido em três fases (Iniciação, Desenvolvimento, Meta), com faixa clicável e descrição da fase; planos antigos (`Ciclo manual`) recebem a divisão automaticamente; novos planos já gravam as fases;
+- ações do plano: sem `Salvar alterações` quando não há mudança; com mudança, `Guardar rascunho` e `Salvar e liberar` lado a lado; sem mudança, só `Aprovar e liberar` na largura toda;
+- Personal pode transformar um dia em descanso (`😴 Virar descanso`) e voltar (`Virar treino`), desta semana em diante; dia de descanso não exige exercício para liberar;
+- vários treinos no mesmo dia aparecem identificados (`treino 1`, `treino 2`…) e podem ser removidos (`Remover este treino`);
+- `+ Adicionar exercício` na largura toda do cartão;
+- textos de cadastro e recuperação de senha com linguagem profissional (sem "testar" ou "beta"): `Sou treinador • Quero realizar o acompanhamento dos meus alunos`;
+- prescrição: botão `😴 Marcar como descanso` por dia; aba sem treino mostra `descanso`; `+ Outro treino no mesmo dia` deixa claro que cria um segundo treino.
