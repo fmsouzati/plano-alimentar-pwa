@@ -214,7 +214,7 @@ function TrainerHome({data,firstName}:{data:any;firstName:string}){
   return <div className="stack trainer-work-home">
     <section className="trainer-home-hero">
       <div>
-        <div className="athlete-home-kicker">WORKSPACE PROFISSIONAL</div>
+        <div className="athlete-home-kicker">ÁREA DO PERSONAL</div>
         <h1>Olá, <span>{firstName}</span></h1>
         <p>Avalie, organize a rotina e prescreva o treino dos seus alunos.</p>
       </div>

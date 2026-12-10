@@ -385,3 +385,12 @@ Prescrição do Personal, segunda rodada de validação:
 - mais espaço entre o selo `Hoje` e o emoji no calendário da semana;
 - aluno: quando a ficha do dia fica sem exercícios, aparece `😴 Definir como descanso`; o dia vira descanso só naquela semana e a aba `Semana` (calendário e sessões) atualiza na hora; `Virar treino` desfaz e traz a ficha de volta;
 - Personal: `Virar treino` traz de volta a ficha que o dia tinha antes de virar descanso (se não havia ficha, cria uma vazia).
+
+## 0.37.0 — 2026-12-10
+Fechamento da integração Personal ↔ aluno:
+- calendário da modalidade volta ao formato do calendário da semana (um cartão por dia, tudo centralizado, sem caixas internas nem contagem de exercícios); vários treinos do dia ficam lado a lado no mesmo cartão; mais espaço entre o selo `Hoje` e o emoji;
+- `Aprovar e liberar` diz quais dias estão sem exercício (`Falta exercício em: terça, quarta…`) antes de chamar o servidor;
+- subtítulo do treino do aluno mostra o nome do ciclo definido pelo Personal (saiu o texto fixo `Full Body + corrida • meta 21,1 km`); o nome do ciclo aparece exatamente como o Personal escreveu;
+- tela do plano sem treino: sai o formulário de duração/objetivo que não era usado; fica só `Montar treino`; `Criar novo ciclo` virou o botão `Montar novo ciclo` com confirmação;
+- revisão de textos: sem `workspace`, `beta` ou textos internos de desenvolvimento; padronização para `aluno` e `Personal`; textos da rotina mais curtos (`Você treina neste dia?`, `PEDIDO DO SEU PERSONAL`); mensagens do servidor mais claras;
+- documentação: fluxo atual em `UX-FLOWS.md`, roteiro ponta a ponta em `TESTING.md`, lacunas atualizadas em `KNOWN-GAPS.md`.

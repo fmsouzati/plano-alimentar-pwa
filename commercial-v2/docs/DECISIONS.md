@@ -148,3 +148,9 @@ Quando um Personal encerra a conta no mesmo dia:
 - Cada aba de modalidade mostra um cartão por dia (rolagem lateral), agrupando os treinos do dia. Evita a impressão de "dia repetido" quando há mais de um treino no mesmo dia.
 - Descanso definido pelo aluno vale só para a semana em que ele marcou (usa a personalização por sessão já existente, `session-override`), sem alterar a prescrição do Personal. A sessão guarda `previousSession` para desfazer.
 - Descanso definido pelo Personal guarda `previousSessions` (a ficha do dia) para `Virar treino` restaurar.
+
+## Iteração 40: fechamento Personal ↔ aluno
+
+- O app usa `aluno` e `Personal` (com P maiúsculo) em todo texto voltado ao usuário. `Atleta` fica só no cadastro (`Sou atleta/aluno`) e em telas administrativas.
+- Textos de desenvolvimento (beta, blocos futuros, workspace) não aparecem para o usuário final.
+- O nome do ciclo é exibido como o Personal escreveu, sem reescrita automática.

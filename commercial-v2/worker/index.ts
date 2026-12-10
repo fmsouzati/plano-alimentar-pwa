@@ -1321,7 +1321,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const intake=intakeId&&method==='POST'&&user.id===athleteUserId&&user.roles.includes('ALUNO')?await env.DB.prepare(`SELECT q.id FROM intake_requests q JOIN athlete_trainer_relationships r ON r.id=q.relationship_id WHERE q.id=? AND q.kind='ASSESSMENT' AND q.status='PENDING' AND r.athlete_user_id=? AND r.status='ACTIVE'`).bind(intakeId,user.id).first():null;
     if(intakeId&&!intake)return error('Solicitação indisponível ou já enviada.',403);
     if (!intake && !(await canProfessionallyWriteAthlete(env, user, athleteUserId))) {
-      return error("A avaliação é uma atribuição do profissional responsável por este atleta.", 403);
+      return error("Só o Personal responsável por este aluno pode registrar a avaliação.", 403);
     }
 
     const existing=assessmentMatch?await env.DB.prepare("SELECT * FROM assessments WHERE id=? AND athlete_user_id=? AND record_status='ACTIVE' AND assessment_scope='FULL' AND source='PLATFORM'").bind(assessmentMatch[1],athleteUserId).first<any>():null;
@@ -1770,7 +1770,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const plan = await env.DB.prepare(`SELECT * FROM training_plans WHERE id=?`).bind(sessionOverride[1]).first<any>();
     if (!plan) return error("Plano não encontrado.", 404);
     if (plan.athlete_user_id !== user.id) {
-      return error("Somente o próprio atleta pode personalizar a execução desta sessão.", 403);
+      return error("Só o próprio aluno pode ajustar esta sessão.", 403);
     }
     const published=await env.DB.prepare("SELECT id FROM training_plan_versions WHERE plan_id=? AND status='PUBLISHED' ORDER BY version_number DESC LIMIT 1").bind(plan.id).first<any>();
     if(plan.status!=="ACTIVE"||!published)return error("Plano não publicado.",403);
@@ -1813,6 +1813,38 @@ async function route(request: Request, env: Env): Promise<Response> {
     });
 
     return json({ ok: true });
+  }
+
+  // Salvamento automático da prescrição pelo Personal.
+  // Versão ainda não liberada: atualiza o conteúdo no lugar (sem criar versão a cada toque).
+  // Versão liberada: cria uma nova versão em revisão; o aluno continua vendo a liberada até aprovar de novo.
+  const planContent = path.match(/^\/api\/plans\/([^/]+)\/content$/);
+  if (method === "PUT" && planContent) {
+    const user = await requireUser(env, request);
+    const plan = await env.DB.prepare(`SELECT * FROM training_plans WHERE id=?`).bind(planContent[1]).first<any>();
+    if (!plan) return error("Plano não encontrado.", 404);
+    if (!(await canProfessionallyWriteAthlete(env, user, plan.athlete_user_id))) return error("Somente o profissional responsável pode ajustar a prescrição.", 403);
+    const current = await env.DB.prepare(`SELECT * FROM training_plan_versions WHERE id=?`).bind(plan.current_version_id).first<any>();
+    if (!current) return error("Versão atual não encontrada.", 404);
+    const body = await readJson<any>(request);
+    const content = body?.content;
+    if (!content || !Array.isArray(content.weeks) || content.weeks.length > 60) return error("Conteúdo do plano inválido.", 422);
+    const raw = JSON.stringify(content);
+    if (raw.length > 900000) return error("Plano grande demais.", 413);
+    if (current.status !== "PUBLISHED") {
+      await env.DB.prepare(`UPDATE training_plan_versions SET content_json=? WHERE id=?`).bind(raw, current.id).run();
+      await env.DB.prepare(`UPDATE training_plans SET updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(plan.id).run();
+      return json({ ok: true, versionId: current.id, versionNumber: current.version_number, status: current.status });
+    }
+    const maxVersion = await env.DB.prepare(`SELECT MAX(version_number) v FROM training_plan_versions WHERE plan_id=?`).bind(plan.id).first<any>();
+    const versionNumber = Number(maxVersion?.v || 0) + 1;
+    const versionId = uuid();
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO training_plan_versions (id,plan_id,version_number,source,status,generated_by_user_id,content_json) VALUES (?,?,?,'MANUAL','UNDER_REVIEW',?,?)`).bind(versionId, plan.id, versionNumber, user.id, raw),
+      env.DB.prepare(`UPDATE training_plans SET current_version_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(versionId, plan.id),
+    ]);
+    await addTimeline(env, plan.athlete_user_id, "PLAN_REVISED", "Plano ajustado", `Versão ${versionNumber} criada a partir de ajustes do Personal.`, "TrainingPlanVersion", versionId, { editedBy: user.id });
+    return json({ ok: true, versionId, versionNumber, status: "UNDER_REVIEW" }, 201);
   }
 
   const revise = path.match(/^\/api\/plans\/([^/]+)\/revise$/);

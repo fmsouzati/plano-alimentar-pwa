@@ -62,7 +62,7 @@ export function RoutinePage(){
     finally{setRestoring("")}
   }
 
-  if(!athleteId)return <Shell title="Rotina esportiva"><Card><div className="eyebrow">WORKSPACE PROFISSIONAL</div><h2>Selecione um aluno</h2><p className="muted">A rotina é definida pelo Personal dentro do perfil do aluno.</p><Button onClick={()=>navigate("/app/trainer")}>Abrir meus alunos</Button></Card></Shell>;
+  if(!athleteId)return <Shell title="Rotina esportiva"><Card><div className="eyebrow">ROTINA</div><h2>Selecione um aluno</h2><p className="muted">A rotina é definida pelo Personal dentro do perfil do aluno.</p><Button onClick={()=>navigate("/app/trainer")}>Abrir meus alunos</Button></Card></Shell>;
 
   return <Shell title="Rotina do aluno"><div className="stack">
     <div><div className="eyebrow">ROTINA ESPORTIVA</div><h1>Organize a semana do aluno</h1><p className="muted">Monte manualmente os treinos de cada dia da semana.</p></div>

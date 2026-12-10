@@ -27,7 +27,7 @@ export function ManualPlanPage(){
 
  useEffect(()=>{if(!athlete)return;const q=`?athleteUserId=${encodeURIComponent(athlete)}`;Promise.all([get(`/api/intake${q}`),get(`/api/assessments${q}`)]).then(([intake,a])=>{
   const report=intake.requests.find((x:any)=>x.kind==="ROUTINE"&&x.status==="SUBMITTED")?.response;const assessment=a.assessments?.filter((x:any)=>x.assessment_scope==="FULL").at(-1);
-  if(!report||!assessment)throw new Error("Receba a avaliação e a rotina do atleta antes de montar o ciclo.");
+  if(!report||!assessment)throw new Error("Receba a avaliação e a rotina do aluno antes de montar o ciclo.");
   let restored=false;
   try{const raw=draftKey&&localStorage.getItem(draftKey);if(raw){const d=JSON.parse(raw);setTitle(d.title||"");setWeeks(d.weeks);setObjective(d.objective);setPriorities(d.priorities||[]);setEquipment(d.equipment||"");setRest(d.rest??1);setNotes(d.notes||"");setSessions(d.sessions||[]);setBuilding(!!d.building);restored=true;setNotice("Continuamos de onde você parou. O rascunho fica salvo neste aparelho até você salvar o treino.")}}catch{}
   if(!restored){
@@ -65,7 +65,7 @@ export function ManualPlanPage(){
    <Card className="plan-form-card"><h2>1. Ciclo</h2>
     <Field label="Nome do ciclo"><input disabled={saved} maxLength={80} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Ex.: Projeto 21K • Hipertrofia"/></Field>
     <Field label="Duração do ciclo"><select disabled={saved} value={weeks} onChange={e=>setWeeks(Number(e.target.value))}>{[4,8,12,16].map(x=><option key={x} value={x}>{x} semanas</option>)}</select></Field>
-    <Field label="Objetivo do atleta"><textarea disabled={saved} value={objective} onChange={e=>setObjective(e.target.value)}/></Field></Card>
+    <Field label="Objetivo do aluno"><textarea disabled={saved} value={objective} onChange={e=>setObjective(e.target.value)}/></Field></Card>
    <Card className="plan-form-card"><h2>2. Contexto para prescrição</h2>
     <div className="plan-form-group"><span className="field-label">Prioridade na musculação</span><div className="chip-list">{PRIORITIES.map(p=><button type="button" disabled={saved} key={p} className={`chip-button ${priorities.includes(p)?"active":""}`} onClick={()=>setPriorities(x=>x.includes(p)?x.filter(v=>v!==p):[...x,p])}>{p}</button>)}</div></div>
     <Field label="Estrutura disponível (informada pelo aluno)"><input disabled={saved} value={equipment} onChange={e=>setEquipment(e.target.value)}/></Field>

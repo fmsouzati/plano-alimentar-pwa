@@ -44,3 +44,20 @@ npm run build
 
 ## Regressão obrigatória
 Sempre verificar que o diretório do app pessoal antigo não foi alterado quando o trabalho estiver restrito a `/commercial-v2`.
+
+
+## Roteiro ponta a ponta Personal ↔ aluno (0.37.0)
+Usar um Personal novo e um aluno novo, em dois aparelhos ou duas janelas anônimas.
+
+1. Criar conta de Personal (`Sou treinador`). Completar o perfil profissional.
+2. Criar conta de aluno (`Sou atleta/aluno`) com telefone e confirmação de senha.
+3. Aluno: `Encontrar Personal` → escolher o Personal → `Solicitar acompanhamento`.
+4. Personal: `Alunos` → aceitar.
+5. Personal: abrir o aluno → pedir avaliação e rotina.
+6. Aluno: ativar avisos; conferir o cartão `SEU PERSONAL PEDIU`; preencher a avaliação (marcar um `Sim` na triagem e descrever) e enviar.
+7. Aluno: preencher a rotina; salvar segunda; `Copiar para todos`; revisar sábado e domingo; enviar.
+8. Personal: na carteira o aluno aparece como `Avaliação e rotina recebidas`; abrir; conferir avaliação e rotina; `Prescrever treino`.
+9. Personal: nomear o ciclo; montar a semana com exercícios; marcar um dia como descanso; `Salvar treino`.
+10. Personal: na tela do plano, remover um treino, virar um dia em descanso e voltar; aguardar `✓ Salvo automaticamente`; sair e voltar (deve continuar igual); `Aprovar e liberar`.
+11. Aluno: `Treino` → calendário abre em hoje; aba da modalidade com um cartão por dia; remover os exercícios de um dia e `Definir como descanso`; conferir a aba `Semana`.
+12. Personal: renomear o ciclo no cartão do plano; conferir `Evolução`.

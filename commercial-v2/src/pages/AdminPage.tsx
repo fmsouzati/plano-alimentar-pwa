@@ -156,9 +156,9 @@ export function AdminPage(){
       <h2>Controles administrativos</h2>
       <div className="admin-operation-grid">
         <div><strong>Contas</strong><p>Suspender acesso temporariamente, reativar ou encerrar uma conta preservando histórico.</p></div>
-        <div><strong>Vínculos</strong><p>O encerramento de uma conta finaliza vínculos ativos. A transição assistida de Personal entra no próximo bloco comercial.</p></div>
+        <div><strong>Vínculos</strong><p>O encerramento de uma conta finaliza vínculos ativos.</p></div>
         <div><strong>Auditoria</strong><p>Planos, aprovações, avaliações e eventos continuam versionados mesmo quando a conta deixa de operar.</p></div>
-        <div><strong>Cobrança</strong><p>Assinaturas, gateway e recorrência permanecem desacoplados até o bloco de monetização.</p></div>
+        <div><strong>Cobrança</strong><p>Assinaturas e cobranças ainda não estão disponíveis.</p></div>
       </div>
     </Card>
   </div></Shell>;

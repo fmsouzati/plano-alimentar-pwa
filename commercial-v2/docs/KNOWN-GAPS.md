@@ -25,7 +25,7 @@ Estas lacunas são intencionais e entram nos próximos blocos.
 - ranking/selos internos.
 
 ## Conta
-- recuperação de senha;
+- recuperação de senha é assistida: o Admin Master gera o link de uso único (sem envio automático de e-mail);
 - verificação de e-mail;
 - exclusão/retention policy final LGPD.
 
@@ -40,4 +40,10 @@ Ainda não instrumentado.
 Não implementado.
 
 ## Push
-O push do app antigo ainda não foi migrado. A integração será feita sem interromper o Worker existente.
+Avisos de solicitação, alimentação e treino são mostrados pelo próprio app (consulta periódica + Service Worker). Com o app totalmente fechado, o aviso só aparece ao abrir. Web Push real pelo Worker ainda não foi feito.
+
+## Prescrição (estado em 0.37.0)
+- nomes e descrições das fases (Iniciação, Desenvolvimento, Meta) são fixos; o Personal ainda não edita;
+- o mesmo treino semanal vale para todas as semanas; ajuste do Personal vale da semana aberta em diante; não há progressão automática de carga por fase;
+- o aluno não adiciona exercícios (só remove, reordena e marca descanso na semana);
+- rascunho da prescrição e da rotina fica só no aparelho (localStorage) até salvar/enviar.

@@ -27,8 +27,6 @@ export function PlanPage(){
 
   const [plan,setPlan]=useState<any>(null);
   const [loadingPlan,setLoadingPlan]=useState(true);
-  const [durationWeeks,setDurationWeeks]=useState(12);
-  const [objective,setObjective]=useState("");
   const [week,setWeek]=useState(requestedWeek);
   const [activeTab,setActiveTab]=useState(requestedModality||"Semana");
   const [activeSessionKey,setActiveSessionKey]=useState("");
@@ -73,10 +71,18 @@ export function PlanPage(){
 
   async function approve(){
     if(!plan?.id)return;
+    const missing=new Set<number>();
+    for(const w of plan.content?.weeks||[])for(const x of w.sessions||[])if(x.modality==="Musculação"&&!(x.exercises||[]).length)missing.add(Number(x.dayOfWeek));
+    if(missing.size){
+      const days=CALENDAR_ORDER.filter(d=>missing.has(d)).map(d=>DAY_LONG[d].toLowerCase());
+      setMessage(`Falta exercício em: ${days.join(", ")}. Adicione exercícios ou marque esses dias como descanso.`);
+      window.scrollTo({top:0,behavior:"smooth"});
+      return;
+    }
     try{
       if(dirty||pendingSave.current)await autosave();
       await post(`/api/plans/${plan.id}/approve`,{});
-      setMessage("Plano aprovado e liberado para o atleta.");
+      setMessage("Treino liberado para o aluno.");
       await load();
     }catch(err){setMessage((err as Error).message)}
   }
@@ -364,7 +370,7 @@ export function PlanPage(){
         <div>
           {viewingAnotherAthlete&&<div className="eyebrow">PRESCRIÇÃO DO ALUNO</div>}
           <h1 className="training-plan-title">{viewingAnotherAthlete?(athleteName||"Aluno"):"Treinos"}</h1>
-          {!viewingAnotherAthlete&&content&&<p className="training-plan-subtitle">Full Body + corrida • meta 21,1 km</p>}
+          {!viewingAnotherAthlete&&content&&<p className="training-plan-subtitle">{displayPlanTitle(plan?.title)||"Seu ciclo de treino"}</p>}
         </div>
       </div>
 
@@ -375,13 +381,7 @@ export function PlanPage(){
             {viewingAnotherAthlete
               ? <>
                   <Empty title="Nenhum treino prescrito" text="Defina o ciclo depois de registrar a avaliação e a rotina do aluno."/>
-                  {!readOnly&&<div className="stack top-space">
-                    <div className="form-grid">
-                      <Field label="Duração do ciclo"><select value={durationWeeks} onChange={e=>setDurationWeeks(Number(e.target.value))}><option value={4}>4 semanas</option><option value={8}>8 semanas</option><option value={12}>12 semanas</option><option value={16}>16 semanas</option></select></Field>
-                      <Field label="Objetivo"><input value={objective} onChange={e=>setObjective(e.target.value)} placeholder="Ex.: meia maratona, força, hipertrofia…"/></Field>
-                    </div>
-                    <Button onClick={generate}>Montar rascunho do treino</Button>
-                  </div>}
+                  {!readOnly&&<div className="top-space"><Button onClick={generate}>Montar treino</Button></div>}
                 </>
               : <Empty title="Aguardando prescrição" text="Seu Personal cria e libera o treino. Quando houver um ciclo ativo, ele aparecerá aqui."/>}
           </Card>
@@ -470,13 +470,7 @@ export function PlanPage(){
           {readOnly&&<div className="info-box">Você está revisando a solicitação. Aceite o vínculo para fazer alterações profissionais.</div>}
 
 
-          {viewingAnotherAthlete&&!readOnly&&<details className="new-cycle-details">
-            <summary>Criar novo ciclo para o aluno</summary>
-            <Card>
-              <div className="form-grid"><Field label="Duração"><select value={durationWeeks} onChange={e=>setDurationWeeks(Number(e.target.value))}><option value={4}>4 semanas</option><option value={8}>8 semanas</option><option value={12}>12 semanas</option><option value={16}>16 semanas</option></select></Field><Field label="Objetivo"><input value={objective} onChange={e=>setObjective(e.target.value)} placeholder="Ex.: meia maratona, força, hipertrofia…"/></Field></div>
-              <Button onClick={generate}>Montar novo ciclo</Button>
-            </Card>
-          </details>}
+          {viewingAnotherAthlete&&!readOnly&&<div className="new-cycle-link"><Button variant="secondary" onClick={()=>{if(window.confirm("Montar um novo ciclo? O ciclo atual continua no histórico."))generate()}}>Montar novo ciclo</Button></div>}
         </>}
     </div>
   </Shell>;
@@ -558,26 +552,24 @@ function ModalityView({modality,items,selectedItem,week,weekStart,todayIso,canCh
   if(!items.length)return <Card><Empty title={`Sem ${modality} nesta semana`} text="Escolha outra modalidade ou avance para a próxima semana."/></Card>;
 
   return <div className={`stack modality-view modality-${String(modality).toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}>
-    <div className="modality-day-strip" ref={stripRef}>
+    <div className="training-week-calendar modality-day-strip" ref={stripRef}>
       {CALENDAR_ORDER.map((dayNumber:number)=>{
         const dayItems=items.filter((x:any)=>Number(x.s.dayOfWeek)===dayNumber);
         if(!dayItems.length)return null;
         const date=dayDate(weekStart,dayNumber);
         const isToday=date===todayIso;
         const hasActive=dayItems.some((x:any)=>x.key===selectedItem?.key);
-        return <div key={dayNumber} data-today={isToday?"1":undefined} className={`modality-day-card ${hasActive?"active":""} ${isToday?"today":""}`}>
-          <div className="modality-day-head">
-            <span>{DAY_SHORT[dayNumber]}</span>
-            <strong>{fmtShortDate(date)}</strong>
-            {isToday&&<em>Hoje</em>}
-          </div>
-          <div className={`modality-day-sessions ${dayItems.length>1?"multi":""}`}>
-            {dayItems.map((item:any)=><button type="button" key={item.key} className={selectedItem?.key===item.key?"active":""} onClick={()=>onSelect(item)}>
-              <span className="modality-day-icon">{modalityIcon(modality)}</span>
-              <strong>{modality==="Corrida"?runningCardTitle(item.s):sessionTabLabel(item.s)}</strong>
-              <small>{dayItems.length>1?`Treino ${item.dayOrder} • `:""}{modality==="Corrida"?(runningCardDetail(item.s)||"Corrida"):`${item.s.exercises?.length||0} exercícios`}</small>
-            </button>)}
-          </div>
+        const single=dayItems.length===1;
+        const cardClass=`training-calendar-day has-session modality-day ${hasActive?"active":""} ${isToday?"today":""}`;
+        const body=(item:any)=><>
+          <span className="modality-day-emoji">{modalityIcon(modality)}</span>
+          <small>{modality==="Corrida"?runningCardTitle(item.s):sessionTabLabel(item.s)}</small>
+        </>;
+        const head=<><span>{DAY_SHORT[dayNumber]}</span><strong>{fmtShortDate(date)}</strong>{isToday&&<span className="today-mini-badge">Hoje</span>}</>;
+        if(single)return <button type="button" key={dayNumber} data-today={isToday?"1":undefined} className={cardClass} onClick={()=>onSelect(dayItems[0])}>{head}<div className="modality-day-items">{body(dayItems[0])}</div></button>;
+        return <div key={dayNumber} data-today={isToday?"1":undefined} className={`${cardClass} multi`}>
+          {head}
+          <div className="modality-day-items">{dayItems.map((item:any)=><button type="button" key={item.key} className={selectedItem?.key===item.key?"active":""} onClick={()=>onSelect(item)} aria-label={`Treino ${item.dayOrder}`}>{body(item)}</button>)}</div>
         </div>;
       })}
     </div>
@@ -1018,9 +1010,8 @@ function fmtShortDate(iso:string){
   return `${d}/${m}`;
 }
 function displayPlanTitle(value?:string){
-  if(!value)return "";
-  if(/Projeto\s+21K/i.test(value))return "Projeto Meia Maratona · 21,1 km";
-  return value.replace(/Projeto Meia Maratona\s*[-•·]?\s*21,1\s*km/i,"Projeto Meia Maratona · 21,1 km").replace(/\b21K\b/gi,"21 km");
+  // O nome do ciclo é o que o Personal escreveu.
+  return String(value||"").trim();
 }
 
 function cleanSessionDetails(value:string){

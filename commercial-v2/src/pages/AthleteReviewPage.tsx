@@ -81,10 +81,9 @@ export function AthleteReviewPage(){
     <div className="athlete-workspace-head">
       <div className="eyebrow">ACOMPANHAMENTO DO ALUNO</div>
       <h1 className="athlete-workspace-name">{athleteName||"Aluno"}</h1>
-      {relationshipId&&<p className="muted">Revise o contexto atual do atleta antes de aceitar o acompanhamento.</p>}
     </div>
 
-    {message&&<div className={message==="Solicitação enviada ao atleta."?"info-box":"error-box"} role="alert">{message}</div>}
+    {message&&<div className={message==="Solicitação enviada ao aluno."?"info-box":"error-box"} role="alert">{message}</div>}
 
     {relationshipId&&<Card className="professional-pending-card">
       <div className="eyebrow">SOLICITAÇÃO DE VÍNCULO</div>
@@ -118,8 +117,8 @@ export function AthleteReviewPage(){
       </button>
     </div>
 
-    <Card><button className="intake-link" disabled={!latest||!canWrite||latest.assessment_scope!=="FULL"||latest.source!=="PLATFORM"} onClick={()=>navigate(`/app/assessment?athlete=${encodeURIComponent(athleteId)}&record=${encodeURIComponent(latest.id)}`)}><div className="eyebrow">AVALIAÇÃO</div><h2>{latest?formatDate(latest.assessment_date):pending("ASSESSMENT")?"Aguardando respostas":"Ainda não registrada"}</h2>{latest&&<><small>{latest.answers?.reportedByAthlete?"Informada pelo atleta":"Registrada no histórico"}</small><div className="metric-grid professional-summary-metrics"><Metric label="Peso" value={`${latest.weight_kg??"—"} kg`}/><Metric label="Altura" value={`${latest.height_cm??"—"} cm`}/><Metric label="Gordura" value={`${latest.body_fat_pct??"—"}%`}/><Metric label="Massa magra" value={`${latest.estimated_fat_free_mass_kg??"—"} kg`}/></div><small className="card-link-hint">Ver avaliação completa ›</small></>}</button>{canWrite&&assessmentReceived&&<button className="auth-link compact request-again" onClick={()=>requestAgain("ASSESSMENT")}>Pedir reavaliação ao aluno</button>}{canWrite&&assessments.filter(a=>a.id!==latest?.id&&a.assessment_scope==="FULL"&&a.source==="PLATFORM").map(a=><button key={a.id} className="intake-link" onClick={()=>navigate(`/app/assessment?athlete=${encodeURIComponent(athleteId)}&record=${encodeURIComponent(a.id)}`)}>{assessmentLabel(a.assessment_type)} • {formatDate(a.assessment_date)}</button>)}</Card>
-    <Card><button className="intake-link" disabled={!reportedRoutine} onClick={()=>navigate(`/app/intake?athlete=${encodeURIComponent(athleteId)}&kind=ROUTINE&view=1`)}><div className="eyebrow">ROTINA</div><h2>{reportedRoutine?(reportedRoutine.response?.reportedBy==="PERSONAL_TRAINER"?"Rotina registrada pelo personal":"Rotina informada pelo atleta"):pending("ROUTINE")?"Aguardando respostas":"Ainda não informada"}</h2>{reportedRoutine&&<small>{reportedRoutine.response?.durationWeeks} semanas desejadas • Ver semana ›</small>}</button>{canWrite&&routineReceived&&<button className="auth-link compact request-again" onClick={()=>requestAgain("ROUTINE")}>Pedir rotina atualizada</button>}</Card>
+    <Card><button className="intake-link" disabled={!latest||!canWrite||latest.assessment_scope!=="FULL"||latest.source!=="PLATFORM"} onClick={()=>navigate(`/app/assessment?athlete=${encodeURIComponent(athleteId)}&record=${encodeURIComponent(latest.id)}`)}><div className="eyebrow">AVALIAÇÃO</div><h2>{latest?formatDate(latest.assessment_date):pending("ASSESSMENT")?"Aguardando respostas":"Ainda não registrada"}</h2>{latest&&<><small>{latest.answers?.reportedByAthlete?"Informada pelo aluno":"Registrada no histórico"}</small><div className="metric-grid professional-summary-metrics"><Metric label="Peso" value={`${latest.weight_kg??"—"} kg`}/><Metric label="Altura" value={`${latest.height_cm??"—"} cm`}/><Metric label="Gordura" value={`${latest.body_fat_pct??"—"}%`}/><Metric label="Massa magra" value={`${latest.estimated_fat_free_mass_kg??"—"} kg`}/></div><small className="card-link-hint">Ver avaliação completa ›</small></>}</button>{canWrite&&assessmentReceived&&<button className="auth-link compact request-again" onClick={()=>requestAgain("ASSESSMENT")}>Pedir reavaliação ao aluno</button>}{canWrite&&assessments.filter(a=>a.id!==latest?.id&&a.assessment_scope==="FULL"&&a.source==="PLATFORM").map(a=><button key={a.id} className="intake-link" onClick={()=>navigate(`/app/assessment?athlete=${encodeURIComponent(athleteId)}&record=${encodeURIComponent(a.id)}`)}>{assessmentLabel(a.assessment_type)} • {formatDate(a.assessment_date)}</button>)}</Card>
+    <Card><button className="intake-link" disabled={!reportedRoutine} onClick={()=>navigate(`/app/intake?athlete=${encodeURIComponent(athleteId)}&kind=ROUTINE&view=1`)}><div className="eyebrow">ROTINA</div><h2>{reportedRoutine?(reportedRoutine.response?.reportedBy==="PERSONAL_TRAINER"?"Rotina registrada pelo Personal":"Rotina informada pelo aluno"):pending("ROUTINE")?"Aguardando respostas":"Ainda não informada"}</h2>{reportedRoutine&&<small>{reportedRoutine.response?.durationWeeks} semanas desejadas • Ver semana ›</small>}</button>{canWrite&&routineReceived&&<button className="auth-link compact request-again" onClick={()=>requestAgain("ROUTINE")}>Pedir rotina atualizada</button>}</Card>
     <Card className={`plan-summary-card ${canWrite?"clickable-card":""}`}>
       <div className="plan-summary-top">
         <div className="eyebrow">TREINO</div>
@@ -139,7 +138,7 @@ export function AthleteReviewPage(){
             <div className="plan-summary-week">{weekByDay(plan.content?.weeks?.[0]?.sessions||[]).map(d=><div className={`plan-summary-row ${d.rest?"rest":""}`} key={d.dayOfWeek}><strong>{day(d.dayOfWeek)}</strong><span className="plan-summary-mods">{d.rest?"😴 Descanso":d.modalities.join(" + ")}</span>{d.exercises>0&&<small>{d.exercises} ex.</small>}</div>)}</div>
             {!relationshipId&&<Button onClick={()=>navigate(`/app/plan?athlete=${encodeURIComponent(athleteId)}`)}>Abrir prescrição</Button>}
           </div>
-        : <div role={canWrite?"button":undefined} onClick={()=>canWrite&&openPlan()}><Empty title="Sem treino" text={relationshipId?"Este atleta ainda não possui treino cadastrado.":readyToPrescribe?"Toque aqui para prescrever o primeiro treino do aluno.":"Depois da avaliação e da rotina, crie o primeiro ciclo do aluno."}/></div>}
+        : <div role={canWrite?"button":undefined} onClick={()=>canWrite&&openPlan()}><Empty title="Sem treino" text={relationshipId?"Este aluno ainda não tem treino.":readyToPrescribe?"Toque aqui para prescrever o primeiro treino do aluno.":"Depois da avaliação e da rotina, crie o primeiro ciclo do aluno."}/></div>}
     </Card>
 
     <Card>
@@ -149,7 +148,7 @@ export function AthleteReviewPage(){
       </div>
       {evolution.assessments?.length
         ? <EvolutionBars assessments={evolution.assessments} latest={latest}/>
-        : <Empty title="Sem histórico de evolução" text="A evolução aparecerá após as avaliações do atleta."/>}
+        : <Empty title="Sem histórico de evolução" text="A evolução aparece depois das avaliações do aluno."/>}
       <Button variant="secondary" onClick={()=>navigate(`/app/evolution?athlete=${encodeURIComponent(athleteId)}`)}>Ver evolução completa</Button>
     </Card>
   </div></Shell>;

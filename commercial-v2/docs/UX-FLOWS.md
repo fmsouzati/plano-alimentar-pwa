@@ -72,3 +72,16 @@ Edição futura:
 uma sessão específica só altera aquela data por padrão.
 Propagação exige ação explícita:
 `Aplicar nas próximas semanas`.
+
+
+## Fluxo Personal ↔ aluno (atual, 0.37.0)
+As seções acima são o desenho original. O fluxo em produção é:
+
+1. Aluno cria conta (nome, telefone, e-mail, senha e confirmação) e escolhe o Personal em `Encontrar Personal`.
+2. Personal aceita o vínculo em `Alunos`.
+3. Personal pede **avaliação** e **rotina** (ou preenche pessoalmente). O aluno recebe aviso no app e o cartão `SEU PERSONAL PEDIU` no Início.
+4. Aluno preenche a avaliação (anamnese, triagem com descrição no `Sim`, composição) e a rotina (3 etapas; copia um dia para os outros; lembrete para revisar o fim de semana). Rascunho fica salvo no aparelho.
+5. No acompanhamento do aluno aparece `PRÓXIMO PASSO` → `Prescrever treino`.
+6. Prescrição: nome do ciclo, duração, contexto e treino da semana por dia (DOM…SÁB), `+ Exercício` (grupo → exercício → séries/reps/descanso), `Marcar como descanso`, `Copiar de outro dia`.
+7. Tela do plano (Personal): salva sozinha; `Virar descanso` / `Virar treino`; `Remover este treino`; `Aprovar e liberar` avisa quais dias estão sem exercício.
+8. Aluno vê o treino: calendário da semana e por modalidade abrindo no dia de hoje; pode remover/reordenar exercícios e marcar descanso naquela semana.

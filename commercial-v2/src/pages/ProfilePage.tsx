@@ -233,7 +233,7 @@ export function ProfilePage(){
       <div className="eyebrow">CONTA E PRIVACIDADE</div>
       {!deleteOpen?<Button type="button" variant="secondary" className="own-trainer-delete" onClick={()=>{setErrorMessage("");setDeleteOpen(true)}}>Excluir conta</Button>:<>
       <h2>Excluir minha conta</h2>
-      <p className="muted">Use apenas se quiser encerrar sua conta. No futuro, cobranças recorrentes ativas também serão canceladas por este fluxo.</p>
+      <p className="muted">Use apenas se quiser encerrar sua conta.</p>
       <form className="stack" onSubmit={e=>{e.preventDefault();void deleteAccount()}}>
         <Field label="Confirme sua senha"><input type="password" value={deletePassword} onChange={e=>setDeletePassword(e.target.value)} placeholder="Sua senha" autoComplete="current-password" required/></Field>
         <div className="danger-action"><Button type="submit" variant="secondary" disabled={securityBusy}>Confirmar exclusão</Button></div>

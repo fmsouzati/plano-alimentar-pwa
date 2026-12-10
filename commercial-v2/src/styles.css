@@ -3146,21 +3146,16 @@ section{
 .plan-summary-row .plan-summary-mods{grid-column:span 2}
 .plan-summary-row.rest{opacity:.75}
 
-/* Iteração 39 — calendário por modalidade (um cartão por dia, rolagem lateral) */
-.modality-day-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+/* Iteração 40 — calendário da modalidade no mesmo formato do calendário da semana */
+.modality-day-strip{display:flex!important;overflow-x:auto;scrollbar-width:none}
 .modality-day-strip::-webkit-scrollbar{display:none}
-.modality-day-card{flex:0 0 auto;min-width:116px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:16px;background:#fff}
-.modality-day-card.today{border-color:#0f766e;background:#f0fdfa}
-.modality-day-card.active{box-shadow:0 0 0 2px rgba(15,118,110,.25)}
-.modality-day-head{display:flex;align-items:center;gap:6px}
-.modality-day-head span{font-size:.62rem;font-weight:900;color:var(--muted);letter-spacing:.04em}
-.modality-day-head strong{font-size:.9rem}
-.modality-day-head em{margin-left:auto;padding:2px 7px;border-radius:999px;background:#0f766e;color:#fff;font-size:.58rem;font-style:normal;font-weight:900}
-.modality-day-sessions{display:flex;gap:6px}
-.modality-day-sessions button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:100px;padding:8px 9px;border:1px solid var(--border);border-radius:12px;background:#fbfcfc;text-align:left}
-.modality-day-sessions button.active{border-color:var(--accent);background:var(--soft)}
-.modality-day-icon{font-size:1rem;line-height:1}
-.modality-day-sessions button strong{font-size:.76rem}
-.modality-day-sessions button small{font-size:.62rem;color:var(--muted)}
-.training-calendar-day .today-mini-badge{margin:4px auto 6px!important;display:inline-block!important}
-.training-calendar-day .training-calendar-icons{margin-top:4px}
+.training-calendar-day.modality-day{flex:0 0 84px;min-width:84px;display:flex;flex-direction:column;align-items:center}
+.training-calendar-day.modality-day.multi{flex-basis:auto;min-width:120px}
+.training-calendar-day.modality-day.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(15,118,110,.18)}
+.modality-day-items{display:flex;justify-content:center;gap:4px;margin-top:6px}
+.modality-day-items button{display:flex;flex-direction:column;align-items:center;padding:4px 6px;border-radius:10px;background:transparent;border:1px solid transparent}
+.modality-day-items button.active{background:var(--soft);border-color:var(--accent)}
+.modality-day-emoji{font-size:1rem;line-height:1}
+.modality-day-items small{display:block;margin-top:3px;font-size:.58rem;color:var(--muted)}
+.training-calendar-day .today-mini-badge{margin:4px auto 8px!important;display:inline-block!important}
+.modality-day:not(.multi) .modality-day-items{flex-direction:column;align-items:center;gap:0}
