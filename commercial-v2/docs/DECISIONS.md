@@ -124,3 +124,9 @@ Quando um Personal encerra a conta no mesmo dia:
 - Situação do aluno na carteira vem do dashboard (`pending_intakes`, `routine_received`, `assessment_received`) e é traduzida em `src/lib/athlete-status.ts`.
 - Nome do ciclo é definido pelo Personal (`Nome do ciclo` na prescrição, padrão `Ciclo de treinamento`) e pode ser renomeado depois sem gerar nova versão do plano; a renomeação fica no histórico de auditoria (`PLAN_RENAMED`).
 - A tela do aluno na visão do Personal mostra o nome do aluno como título principal; o nome vem de `GET /api/evolution` para não precisar de outra chamada.
+
+## Iteração 36: semana a partir do domingo
+
+- A semana do app começa no domingo (padrão do calendário brasileiro). O dado continua com `dayOfWeek` 1=segunda … 7=domingo; só a ordem de exibição muda. A prescrição manual grava as sessões já ordenadas de domingo a sábado.
+- Ajuste do Personal na tela do plano é aplicado à semana aberta e às seguintes, na sessão equivalente (mesmo dia, modalidade e tipo). Semanas anteriores ficam como estavam.
+- A cópia da rotina para todos os dias continua copiando o fim de semana, mas marca sábado e domingo para revisão em vez de bloquear o envio (decisão do Phil: um lembrete é suficiente).

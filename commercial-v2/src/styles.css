@@ -3102,3 +3102,19 @@ section{
 .plan-summary-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.plan-summary-facts>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:12px;background:#f6f8f8;border:1px solid var(--border);text-align:center}.plan-summary-facts strong{font-size:.95rem}.plan-summary-facts small{font-size:.66rem;color:var(--muted,#64748b);font-weight:700}
 .plan-summary-week{display:flex;flex-direction:column;gap:6px;width:100%}.plan-summary-row{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 10px;border-radius:10px;background:#fbfcfc;border:1px solid var(--border);font-size:.8rem}.plan-summary-row strong{color:var(--accent);font-size:.72rem}.plan-summary-row small{font-size:.68rem;font-weight:800;color:var(--accent)}
 .plan-summary-card .professional-plan-preview>.btn{width:100%}
+
+/* Iteração 36 — prescrição e semana */
+.professional-plan-actions{position:static!important;bottom:auto!important}
+.plan-status-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px}
+.plan-dirty{color:#b45309;font-weight:800}
+.professional-plan-actions .muted{margin:4px 0 10px;font-size:.8rem}
+.training-plan-label{display:block;margin-top:6px;color:var(--muted);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.dose-input.wide{width:100%!important;max-width:320px;border-radius:12px;text-align:left;padding:0 12px}
+.dose-summary{padding:10px 12px;border-radius:12px;background:#f5f7f7;color:var(--muted);font-size:.85rem}
+.dose-summary.ok{background:var(--soft);color:var(--text)}
+.exercise-adder.exercise-composer{display:flex;flex-direction:column;gap:12px;grid-template-columns:none}
+.exercise-adder.exercise-composer input{width:auto}
+.exercise-adder-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.intake-weekend-review{border:2px solid #f59e0b;background:#fffbeb}
+.intake-weekend-review p{margin:0 0 6px}
+.intake-day-status.review{color:#b45309}

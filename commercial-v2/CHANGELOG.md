@@ -349,3 +349,13 @@ Lado do Personal e prescrição de exercícios:
 - tela do aluno (visão do Personal): sai `Workspace do Personal` e o subtítulo; fica `Acompanhamento do aluno` com o nome do aluno em destaque, grande;
 - nome do ciclo: campo `Nome do ciclo` na prescrição e botão `✎ Renomear ciclo` no cartão do plano (`PUT /api/plans/:id/title`);
 - cartão do plano ocupa a largura toda: nome do ciclo, semanas, versão e status, modalidades e semana com contagem de exercícios.
+
+## 0.33.0 — 2026-12-10
+Ajustes da validação do Personal (prescrição e semana):
+- semana começa no domingo em todo o treino: calendário, abas da modalidade, lista de sessões e abas da prescrição (DOM, SEG … SÁB); as sessões aparecem em ordem de dia, sem a segunda repetida no fim;
+- quadro `Salvar alterações / Aprovar e liberar` saiu do rodapé flutuante e virou um cartão fixo no topo do plano, com a situação (`Rascunho • ainda não liberado` / `Liberado para o aluno`) e aviso de `Alterações não salvas`;
+- `Aprovar e liberar` salva antes as alterações pendentes (`Salvar e liberar`), para nada se perder;
+- exercício incluído, removido ou reordenado pelo Personal na tela do plano vale desta semana em diante (antes ficava só na semana aberta);
+- título da prescrição mostra `PRESCRIÇÃO DE <ALUNO>` e o rótulo `Nome do ciclo` acima do nome do ciclo;
+- `+ Adicionar exercício` na tela do plano usa o mesmo passo a passo da prescrição (grupo → exercício → séries), com botões `3 séries`, `8–12 reps`, descanso e a frase `Vai ficar: 3 séries de 8–12 repetições, descanso de 1min 30s`; sem valores pré-preenchidos sem explicação;
+- rotina do aluno: depois de `Copiar para todos os outros dias`, sábado e domingo ficam marcados `⚠ Revisar` e aparece o lembrete `Revise o fim de semana`, com botões para abrir cada dia.

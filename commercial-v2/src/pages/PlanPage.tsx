@@ -4,10 +4,12 @@ import { Button, Card, Empty, Field, Pill, Shell } from "../components";
 import { get, post } from "../lib/api";
 import { navigate } from "../lib/router";
 import { useAuth } from "../lib/auth";
+import { MUSCLE_GROUPS, REP_OPTIONS, REST_OPTIONS, SET_OPTIONS, restLabel } from "../lib/exercise-library";
 
 const DAY_SHORT=["","SEG","TER","QUA","QUI","SEX","SÁB","DOM"];
 const DAY_LONG=["","Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
 const CALENDAR_ORDER=[7,1,2,3,4,5,6];
+const calendarPos=(day:number)=>Number(day)===7?0:Number(day);
 
 export function PlanPage(){
   const {user}=useAuth();
@@ -33,6 +35,15 @@ export function PlanPage(){
   const [savingSession,setSavingSession]=useState("");
   const [versions,setVersions]=useState<any[]>([]);
   const [restoringVersion,setRestoringVersion]=useState("");
+  const [dirty,setDirty]=useState(false);
+  const [athleteName,setAthleteName]=useState("");
+
+  useEffect(()=>{
+    if(!athleteId||!viewingAnotherAthlete)return;
+    get<any>(`/api/evolution?athleteUserId=${encodeURIComponent(athleteId)}`)
+      .then(d=>setAthleteName([d.athlete?.firstName,d.athlete?.lastName].filter(Boolean).join(" ")))
+      .catch(()=>{});
+  },[athleteId]);
 
   async function load(){
     const query=athleteId?`?athleteUserId=${encodeURIComponent(athleteId)}`:"";
@@ -59,6 +70,10 @@ export function PlanPage(){
   async function approve(){
     if(!plan?.id)return;
     try{
+      if(dirty){
+        await post(`/api/plans/${plan.id}/revise`,{content:plan.content});
+        setDirty(false);
+      }
       await post(`/api/plans/${plan.id}/approve`,{});
       setMessage("Plano aprovado e liberado para o atleta.");
       await load();
@@ -69,6 +84,7 @@ export function PlanPage(){
     if(!plan?.id||!plan?.content)return;
     try{
       await post(`/api/plans/${plan.id}/revise`,{content:plan.content});
+      setDirty(false);
       setMessage("Ajustes salvos como nova versão.");
       await load();
     }catch(err){setMessage((err as Error).message)}
@@ -89,7 +105,8 @@ export function PlanPage(){
 
   const content=plan?.content;
   const selected=content?.weeks?.find((w:any)=>Number(w.weekNumber)===week);
-  const sessionItems=(selected?.sessions||[]).map((s:any,index:number)=>({s,index,key:sessionKey(s,index)}));
+  const sessionItems=(selected?.sessions||[]).map((s:any,index:number)=>({s,index,key:sessionKey(s,index)}))
+    .sort((a:any,b:any)=>calendarPos(a.s.dayOfWeek)-calendarPos(b.s.dayOfWeek)||a.index-b.index);
   const modalities=Array.from(new Set(
     sessionItems
       .map(({s}:any)=>s.modality)
@@ -161,7 +178,19 @@ export function PlanPage(){
     setPlan((current:any)=>{
       const clone=structuredClone(current);
       const target=clone.content.weeks.find((w:any)=>Number(w.weekNumber)===week);
-      target.sessions[sessionIndex]=updater(target.sessions[sessionIndex]);
+      const before=target.sessions[sessionIndex];
+      const next=updater(before);
+      target.sessions[sessionIndex]=next;
+      if(viewingAnotherAthlete){
+        // Prescrição do Personal: o mesmo treino vale desta semana em diante.
+        for(const w of clone.content.weeks){
+          if(Number(w.weekNumber)<=week)continue;
+          const same=w.sessions?.[sessionIndex];
+          if(same&&Number(same.dayOfWeek)===Number(before.dayOfWeek)&&same.modality===before.modality&&same.sessionType===before.sessionType){
+            w.sessions[sessionIndex]={...structuredClone(next),dayOfWeek:same.dayOfWeek};
+          }
+        }
+      }
       return clone;
     });
   }
@@ -201,6 +230,7 @@ export function PlanPage(){
   function mutateSession(sessionIndex:number,updater:(session:any)=>any){
     const current=currentSession(sessionIndex);
     if(!current)return;
+    if(viewingAnotherAthlete)setDirty(true);
     const next=updater(structuredClone(current));
     updateSession(sessionIndex,()=>next);
     void persistPublishedSession(sessionIndex,next);
@@ -219,6 +249,7 @@ export function PlanPage(){
 
   function reorderExercise(sessionIndex:number,from:number,to:number){
     if(from===to)return;
+    if(viewingAnotherAthlete)setDirty(true);
     updateSession(sessionIndex,s=>{
       const exercises=[...(s.exercises||[])];
       const [moved]=exercises.splice(from,1);
@@ -252,7 +283,8 @@ export function PlanPage(){
     <div className="stack">
       <div className={`training-page-heading ${viewingAnotherAthlete?"professional":"athlete"}`}>
         <div>
-          {viewingAnotherAthlete&&<div className="eyebrow">PRESCRIÇÃO DO ALUNO</div>}
+          {viewingAnotherAthlete&&<div className="eyebrow">PRESCRIÇÃO{athleteName?` DE ${athleteName.toUpperCase()}`:" DO ALUNO"}</div>}
+          {viewingAnotherAthlete&&content&&<small className="training-plan-label">Nome do ciclo</small>}
           <h1 className="training-plan-title">{viewingAnotherAthlete?(displayPlanTitle(plan?.title)||"Novo ciclo"):"Treinos"}</h1>
           {!viewingAnotherAthlete&&content&&<p className="training-plan-subtitle">Full Body + corrida • meta 21,1 km</p>}
         </div>
@@ -286,6 +318,33 @@ export function PlanPage(){
               <button onClick={()=>setWeek(w=>Math.min(content.durationWeeks,w+1))} aria-label="Próxima semana">›</button>
             </div>
           </Card>
+
+          {professionalEditable&&<Card className="professional-plan-actions">
+            <div className="plan-status-line">
+              <Pill active={plan?.version_status==="PUBLISHED"}>{plan?.version_status==="PUBLISHED"?"Liberado para o aluno":"Rascunho • ainda não liberado"}</Pill>
+              {dirty&&<small className="plan-dirty">Alterações não salvas</small>}
+            </div>
+            <p className="muted">Os ajustes que você fizer num treino valem desta semana em diante.</p>
+            <div className="actions">
+              <Button variant="secondary" disabled={!dirty} onClick={saveRevision}>Salvar alterações</Button>
+              {canApprove&&plan?.version_status!=="PUBLISHED"&&<Button onClick={approve}>{dirty?"Salvar e liberar":"Aprovar e liberar"}</Button>}
+            </div>
+
+            {versions.length>1&&<details className="plan-version-history">
+              <summary>Histórico de versões</summary>
+              <div className="version-list">
+                {versions.map((version:any)=><div className="version-row" key={version.id}>
+                  <div className="grow">
+                    <strong>Versão {version.version_number}{version.id===plan.current_version_id?" • Atual":""}</strong>
+                    <small>{planVersionLabel(version.status)} • {formatVersionDate(version.created_at)}</small>
+                  </div>
+                  {version.id!==plan.current_version_id&&<Button variant="secondary" disabled={!!restoringVersion} onClick={()=>void restoreVersion(version)}>
+                    {restoringVersion===version.id?"Restaurando…":"Restaurar"}
+                  </Button>}
+                </div>)}
+              </div>
+            </details>}
+          </Card>}
 
           <div className={`training-primary-tabs ${modalities.length+1>4?"many-tabs":""}`}>
             <button className={activeTab==="Semana"?"active":""} onClick={()=>setActiveTab("Semana")}>Semana</button>
@@ -328,27 +387,6 @@ export function PlanPage(){
 
           {readOnly&&<div className="info-box">Você está revisando a solicitação. Aceite o vínculo para fazer alterações profissionais.</div>}
 
-          {professionalEditable&&<Card className="professional-plan-actions">
-            <div className="actions">
-              <Button variant="secondary" onClick={saveRevision}>Salvar como nova versão</Button>
-              {canApprove&&plan?.version_status!=="PUBLISHED"&&<Button onClick={approve}>Aprovar e liberar</Button>}
-            </div>
-
-            {versions.length>1&&<details className="plan-version-history">
-              <summary>Histórico de versões</summary>
-              <div className="version-list">
-                {versions.map((version:any)=><div className="version-row" key={version.id}>
-                  <div className="grow">
-                    <strong>Versão {version.version_number}{version.id===plan.current_version_id?" • Atual":""}</strong>
-                    <small>{planVersionLabel(version.status)} • {formatVersionDate(version.created_at)}</small>
-                  </div>
-                  {version.id!==plan.current_version_id&&<Button variant="secondary" disabled={!!restoringVersion} onClick={()=>void restoreVersion(version)}>
-                    {restoringVersion===version.id?"Restaurando…":"Restaurar"}
-                  </Button>}
-                </div>)}
-              </div>
-            </details>}
-          </Card>}
 
           {viewingAnotherAthlete&&!readOnly&&<details className="new-cycle-details">
             <summary>Criar novo ciclo para o aluno</summary>
@@ -721,8 +759,8 @@ function ExerciseList({exercises,canChange,editing,onRemove,onReorder,onReorderC
         onPointerCancel={pointerUp}
       >⠿</button>}
       <div className="exercise-name-cell"><strong>{exercise.name}</strong>{exercise.notes&&editing&&<small>{exercise.notes}</small>}</div>
-      <span>{exercise.sets} × {exercise.reps}</span>
-      <span>{exercise.restSeconds?`${exercise.restSeconds}s`:exercise.durationMinutes?`${exercise.durationMinutes} min`:"—"}</span>
+      <span>{exercise.sets} séries × {exercise.reps}</span>
+      <span>{exercise.restSeconds?`⏱ ${restLabel(Number(exercise.restSeconds))}`:exercise.durationMinutes?`${exercise.durationMinutes} min`:"—"}</span>
       {editing&&<button className="remove-exercise compact-remove" onClick={()=>onRemove(index)} aria-label={`Remover ${exercise.name}`}>×</button>}
     </div>)}
   </div>;
@@ -730,26 +768,41 @@ function ExerciseList({exercises,canChange,editing,onRemove,onReorder,onReorderC
 
 function ExerciseAdder({onAdd}:{onAdd:(exercise:any)=>void}){
   const [open,setOpen]=useState(false);
+  const [step,setStep]=useState<"group"|"exercise"|"dose">("group");
+  const [group,setGroup]=useState("");
   const [name,setName]=useState("");
-  const [sets,setSets]=useState("3");
-  const [reps,setReps]=useState("8–12");
-  const [rest,setRest]=useState("90");
+  const [custom,setCustom]=useState(false);
+  const [sets,setSets]=useState("");
+  const [reps,setReps]=useState("");
+  const [rest,setRest]=useState(0);
+
+  function reset(){setOpen(false);setStep("group");setGroup("");setName("");setCustom(false);setSets("");setReps("");setRest(0)}
+  const lib=MUSCLE_GROUPS.find(g=>g.group===group);
 
   if(!open)return <button className="add-exercise-button" onClick={()=>setOpen(true)}>+ Adicionar exercício</button>;
 
-  return <div className="exercise-adder">
-    <input value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Hack"/>
-    <input value={sets} onChange={e=>setSets(e.target.value)} placeholder="Séries"/>
-    <input value={reps} onChange={e=>setReps(e.target.value)} placeholder="Reps"/>
-    <input value={rest} onChange={e=>setRest(e.target.value)} inputMode="numeric" placeholder="Descanso (s)"/>
-    <div className="exercise-adder-actions">
-      <Button variant="secondary" onClick={()=>setOpen(false)}>Cancelar</Button>
-      <Button onClick={()=>{
-        if(!name.trim())return;
-        onAdd({name:name.trim(),sets:sets||"3",reps:reps||"8–12",durationMinutes:0,restSeconds:Number(rest)||0,notes:"Adicionado para esta sessão."});
-        setName("");setOpen(false);
-      }}>Adicionar</Button>
-    </div>
+  const ready=!!name.trim()&&!!sets&&!!reps&&!!rest;
+  return <div className="exercise-adder exercise-composer">
+    <div className="exercise-composer-steps"><span className={step==="group"?"active":"done"}>1 Grupo</span><span className={step==="exercise"?"active":step==="dose"?"done":""}>2 Exercício</span><span className={step==="dose"?"active":""}>3 Séries</span><button type="button" className="plan-icon-btn" onClick={reset}>Fechar</button></div>
+    {step==="group"&&<div className="exercise-group-grid">{MUSCLE_GROUPS.map(g=><button type="button" key={g.group} onClick={()=>{setGroup(g.group);setStep("exercise")}}><span>{g.icon}</span>{g.group}</button>)}</div>}
+    {step==="exercise"&&<><button type="button" className="exercise-back" onClick={()=>setStep("group")}>‹ Trocar grupo ({group})</button>
+      <div className="exercise-pick-list">{lib?.exercises.map(x=><button type="button" key={x.name} onClick={()=>{setName(x.name);setCustom(false);setSets(x.sets||"");setReps(x.reps||"");setRest(x.restSeconds||0);setStep("dose")}}><span>{x.name}</span>{x.fromOriginal&&<small>Referência: {x.sets} séries de {x.reps} • descanso {restLabel(x.restSeconds||60)}</small>}</button>)}
+      <button type="button" className="custom" onClick={()=>{setName("");setCustom(true);setStep("dose")}}>+ Outro exercício (digitar)</button></div></>}
+    {step==="dose"&&<>
+      <button type="button" className="exercise-back" onClick={()=>setStep("exercise")}>‹ Trocar exercício</button>
+      {custom?<Field label="Nome do exercício"><input value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Hack squat" autoFocus/></Field>:<h4 className="exercise-chosen">{name}</h4>}
+      <div className="dose-row"><span className="field-label">Quantas séries?</span><div className="chip-list">{SET_OPTIONS.map(v=><button type="button" key={v} className={`chip-button ${sets===v?"active":""}`} onClick={()=>setSets(v)}>{v} séries</button>)}</div></div>
+      <div className="dose-row"><span className="field-label">Quantas repetições por série?</span><div className="chip-list">{REP_OPTIONS.map(v=><button type="button" key={v} className={`chip-button ${reps===v?"active":""}`} onClick={()=>setReps(v)}>{v} reps</button>)}</div><input className="dose-input wide" value={reps} maxLength={40} onChange={e=>setReps(e.target.value)} placeholder="Outro valor (ex.: 20 ou até a falha)"/></div>
+      <div className="dose-row"><span className="field-label">Descanso entre as séries</span><div className="chip-list">{REST_OPTIONS.map(v=><button type="button" key={v} className={`chip-button ${rest===v?"active":""}`} onClick={()=>setRest(v)}>{restLabel(v)}</button>)}</div></div>
+      <div className={`dose-summary ${ready?"ok":""}`}>{ready?<>Vai ficar: <strong>{sets} séries de {reps} repetições</strong>, descanso de <strong>{restLabel(rest)}</strong>.</>:"Escolha séries, repetições e descanso."}</div>
+      <div className="exercise-adder-actions">
+        <Button variant="secondary" onClick={reset}>Cancelar</Button>
+        <Button disabled={!ready} onClick={()=>{
+          onAdd({name:name.trim(),muscleGroup:group,sets,reps,durationMinutes:0,restSeconds:rest,notes:""});
+          reset();
+        }}>Adicionar exercício</Button>
+      </div>
+    </>}
   </div>;
 }
 
