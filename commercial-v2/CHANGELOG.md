@@ -370,3 +370,18 @@ Prescrição do Personal, segunda rodada de validação:
 - `+ Adicionar exercício` na largura toda do cartão;
 - textos de cadastro e recuperação de senha com linguagem profissional (sem "testar" ou "beta"): `Sou treinador • Quero realizar o acompanhamento dos meus alunos`;
 - prescrição: botão `😴 Marcar como descanso` por dia; aba sem treino mostra `descanso`; `+ Outro treino no mesmo dia` deixa claro que cria um segundo treino.
+
+## 0.35.0 — 2026-12-10
+- prescrição do Personal salva sozinha: cada ajuste (exercício, remover treino, descanso) é gravado automaticamente em ~1 s e também ao sair da tela; sai o botão `Guardar rascunho`; o cartão mostra `✓ Salvo automaticamente` e só `Aprovar e liberar`;
+- corrige treino removido que voltava ao reabrir (a remoção ficava só na tela se o Personal saísse sem salvar);
+- novo `PUT /api/plans/:id/content`: atualiza a versão em rascunho no lugar; se a versão atual já está liberada, cria uma nova versão em revisão (o aluno continua vendo a liberada até aprovar de novo);
+- saem os três botões de fase (Iniciação/Desenvolvimento/Meta) e a descrição; a fase continua ao lado da semana;
+- `Sessões da semana` e o cartão do plano no acompanhamento do aluno mostram um dia por linha, com as modalidades juntas (`Terça • Musculação + Corrida`), sem o tipo `ABC` no título; dia sem treino aparece como `😴 Descanso`;
+- vários treinos no mesmo dia: atalhos por treino na linha do dia; `treino 1/2` só quando a mesma modalidade se repete; `Remover este treino` disponível sempre que o dia tem mais de um treino.
+
+## 0.36.0 — 2026-12-10
+- aba de cada modalidade (Musculação, Corrida…) virou um calendário com rolagem para o lado: um cartão por dia, só com os dias daquela modalidade; vários treinos do mesmo dia ficam lado a lado dentro do cartão (`Treino 1`, `Treino 2`), sem repetir o dia;
+- calendário da semana e calendário da modalidade abrem rolados até o dia de hoje (no aluno e no Personal);
+- mais espaço entre o selo `Hoje` e o emoji no calendário da semana;
+- aluno: quando a ficha do dia fica sem exercícios, aparece `😴 Definir como descanso`; o dia vira descanso só naquela semana e a aba `Semana` (calendário e sessões) atualiza na hora; `Virar treino` desfaz e traz a ficha de volta;
+- Personal: `Virar treino` traz de volta a ficha que o dia tinha antes de virar descanso (se não havia ficha, cria uma vazia).

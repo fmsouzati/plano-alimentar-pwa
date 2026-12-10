@@ -71,3 +71,6 @@ Todas as rotas usam mesma origem e sessão por cookie HttpOnly.
 - `POST /api/plans/manual`: aceita `title` opcional (1–80 caracteres); sem ele, grava `Ciclo de treinamento`.
 - `PUT /api/plans/:id/title`: corpo `{title}` (1–80 caracteres). Só o Personal com vínculo ativo de escrita no aluno. Não cria nova versão; registra auditoria `PLAN_RENAMED`. Retorna `{ok:true, title}`.
 - `GET /api/evolution`: resposta ganha `athlete: {firstName, lastName, photoUrl}`.
+
+## Iteração 38
+- `PUT /api/plans/:id/content`: corpo `{content}` (mesmo formato do plano, até 60 semanas). Só o profissional com escrita no aluno. Se a versão atual não está `PUBLISHED`, atualiza `content_json` no lugar e retorna `{ok, versionId, versionNumber, status}`; se está `PUBLISHED`, cria versão `UNDER_REVIEW` e aponta `current_version_id` para ela (201).

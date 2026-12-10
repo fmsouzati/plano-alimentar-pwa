@@ -136,3 +136,15 @@ Quando um Personal encerra a conta no mesmo dia:
 - Fases padrão em terços da duração: Iniciação, Desenvolvimento e Meta (12 semanas = 1–4, 5–8, 9–12). Calculadas no frontend (`src/lib/cycle-phases.ts`) para planos antigos e gravadas pelo Worker nos novos. Edição do texto das fases fica para depois.
 - Dia de descanso é uma sessão `modality: "Descanso"` no conteúdo do plano. A aprovação só exige exercícios em sessões de Musculação, então descanso libera normalmente.
 - Os três treinos de segunda no plano do Felipe eram cadastro (três sessões na segunda), não erro de exibição. Agora ficam numerados e podem ser removidos.
+
+## Iteração 38: salvamento automático da prescrição
+
+- O Personal não precisa mais salvar: a tela grava o conteúdo com atraso de ~0,7 s após a última mudança e ao sair da tela. Liberar para o aluno continua sendo uma ação explícita (`Aprovar e liberar`).
+- Enquanto a versão atual não foi liberada, os ajustes atualizam essa mesma versão (sem criar uma versão por toque). Depois de liberada, o primeiro ajuste cria uma nova versão em revisão.
+- Fases do ciclo deixam de ter botões na prescrição (Phil achou redundante); o nome da fase segue junto da semana.
+
+## Iteração 39: calendário por modalidade e descanso do aluno
+
+- Cada aba de modalidade mostra um cartão por dia (rolagem lateral), agrupando os treinos do dia. Evita a impressão de "dia repetido" quando há mais de um treino no mesmo dia.
+- Descanso definido pelo aluno vale só para a semana em que ele marcou (usa a personalização por sessão já existente, `session-override`), sem alterar a prescrição do Personal. A sessão guarda `previousSession` para desfazer.
+- Descanso definido pelo Personal guarda `previousSessions` (a ficha do dia) para `Virar treino` restaurar.

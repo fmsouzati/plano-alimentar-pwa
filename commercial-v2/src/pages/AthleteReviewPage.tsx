@@ -136,7 +136,7 @@ export function AthleteReviewPage(){
               <div><strong>{planLabel(plan.version_status)}</strong><small>status</small></div>
             </div>
             {planModalities.length>0&&<div className="review-chips">{planModalities.map(m=><span key={m} className="review-chip">{m}</span>)}</div>}
-            <div className="plan-summary-week">{(plan.content?.weeks?.[0]?.sessions||[]).map((s:any,i:number)=><div className="plan-summary-row" key={i}><strong>{day(s.dayOfWeek)}</strong><span>{s.modality}</span><span>{s.sessionType}</span>{Array.isArray(s.exercises)&&s.exercises.length>0&&<small>{s.exercises.length} ex.</small>}</div>)}</div>
+            <div className="plan-summary-week">{weekByDay(plan.content?.weeks?.[0]?.sessions||[]).map(d=><div className={`plan-summary-row ${d.rest?"rest":""}`} key={d.dayOfWeek}><strong>{day(d.dayOfWeek)}</strong><span className="plan-summary-mods">{d.rest?"😴 Descanso":d.modalities.join(" + ")}</span>{d.exercises>0&&<small>{d.exercises} ex.</small>}</div>)}</div>
             {!relationshipId&&<Button onClick={()=>navigate(`/app/plan?athlete=${encodeURIComponent(athleteId)}`)}>Abrir prescrição</Button>}
           </div>
         : <div role={canWrite?"button":undefined} onClick={()=>canWrite&&openPlan()}><Empty title="Sem treino" text={relationshipId?"Este atleta ainda não possui treino cadastrado.":readyToPrescribe?"Toque aqui para prescrever o primeiro treino do aluno.":"Depois da avaliação e da rotina, crie o primeiro ciclo do aluno."}/></div>}
@@ -174,4 +174,14 @@ function EvolutionBars({assessments,latest}:{assessments:any[];latest:any}){
     <div className="evo-bar-track"><span className={`evo-bar ${tone}`} style={{width:`${v?Math.max(6,(v/max)*100):0}%`}}/>{p!==null&&<i className="evo-bar-prev" style={{left:`${Math.min(100,(p/max)*100)}%`}} title="Avaliação anterior"/>}</div>
     {d!==null&&d!==0&&<small className={`evo-delta ${(tone==="fat"?d<0:d>0)?"good":"bad"}`}>{d>0?"+":""}{String(d).replace(".",",")} kg desde a avaliação anterior</small>}
   </div>})}{list.length>1&&<small className="evo-legend">A marca fina mostra a avaliação anterior.</small>}</div>;
+}
+
+// Um dia por linha, na ordem do calendário (domingo primeiro), com as modalidades do dia juntas.
+function weekByDay(sessions:any[]){
+  const order=[7,1,2,3,4,5,6];
+  return order.map(d=>{
+    const list=sessions.filter((s:any)=>Number(s.dayOfWeek)===d);
+    const training=list.filter((s:any)=>s.modality!=="Descanso");
+    return {dayOfWeek:d,rest:!training.length,modalities:Array.from(new Set(training.map((s:any)=>String(s.modality)))) as string[],exercises:training.reduce((n:number,s:any)=>n+(Array.isArray(s.exercises)?s.exercises.length:0),0)};
+  });
 }
