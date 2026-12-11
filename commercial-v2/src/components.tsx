@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { navigate } from "./lib/router";
 import { useAuth } from "./lib/auth";
+import { useUnreadMessages } from "./lib/messages";
 import { useAppMode } from "./lib/app-mode";
 
 export function Button({
@@ -49,7 +50,8 @@ export function Shell({ children }: { children: ReactNode; title: string }) {
   const path=window.location.pathname;
   const showBack=path!=="/app";
 
-  type NavItem={href:string;label:string;icon:string};
+  const unread=useUnreadMessages();
+  type NavItem={href:string;label:string;icon:string;badge?:number};
   let links:NavItem[]=[];
 
   if(isAdmin){
@@ -62,12 +64,13 @@ export function Shell({ children }: { children: ReactNode; title: string }) {
     links=[
       {href:"/app",label:"Início",icon:"🏠"},
       {href:"/app/trainer",label:"Alunos",icon:"👥"},
-      {href:"/app/profile",label:"Perfil",icon:"👤"}
+      {href:"/app/messages",label:"Mensagens",icon:"💬",badge:unread}
     ];
   }else if(isAthlete){
     links=[
       {href:"/app",label:"Início",icon:"🏠"},
       {href:"/app/plan",label:"Treino",icon:"🏋️"},
+      {href:"/app/messages",label:"Mensagens",icon:"💬",badge:unread},
       {href:"/app/nutrition",label:"Alimentação",icon:"🍽️"}
     ];
   }else{
@@ -110,7 +113,7 @@ export function Shell({ children }: { children: ReactNode; title: string }) {
     <main className="page">{children}</main>
     <nav className={`bottom-nav nav-${links.length}`}>
       {links.map(item=><button key={item.href} className={active(item.href)?"active":""} onClick={()=>navigate(item.href)}>
-        <span className="bottom-nav-icon">{item.icon}</span><span>{item.label}</span>
+        <span className="bottom-nav-icon">{item.icon}{!!item.badge&&<span className="nav-badge" aria-label={`${item.badge} mensagens novas`}>{item.badge>99?"99+":item.badge}</span>}</span><span>{item.label}</span>
       </button>)}
     </nav>
   </div>;

@@ -61,3 +61,6 @@ Usar um Personal novo e um aluno novo, em dois aparelhos ou duas janelas anônim
 10. Personal: na tela do plano, remover um treino, virar um dia em descanso e voltar; aguardar `✓ Salvo automaticamente`; sair e voltar (deve continuar igual); `Aprovar e liberar`.
 11. Aluno: `Treino` → calendário abre em hoje; aba da modalidade com um cartão por dia; remover os exercícios de um dia e `Definir como descanso`; conferir a aba `Semana`.
 12. Personal: renomear o ciclo no cartão do plano; conferir `Evolução`.
+13. Aluno: no início, `💬 Conversar com <Personal>`; mandar uma mensagem com duas linhas e um emoji.
+14. Personal: selo vermelho no menu `Mensagens`; abrir a lista (aluno em destaque); abrir a conversa e responder; o selo some.
+15. Aluno: com a conversa aberta, a resposta aparece sozinha em até 5 s; com o app em segundo plano, chega o aviso `💬 <nome>` e o toque abre a conversa; a última mensagem enviada mostra `✓ Lida`.

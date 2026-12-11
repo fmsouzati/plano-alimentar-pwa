@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Card, Empty, Shell } from "../components";
 import { get, post } from "../lib/api";
+import { useUnreadMessages } from "../lib/messages";
 import { navigate } from "../lib/router";
 import { useAuth } from "../lib/auth";
 import { useAppMode } from "../lib/app-mode";
@@ -191,7 +192,7 @@ function AthleteHome({data,firstName}:{data:any;firstName:string}){
               : <><h2>Escolha seu Personal</h2><p className="muted">Escolha um Personal para receber a prescrição do seu treino.</p><Button onClick={()=>navigate("/app/directory")}>Encontrar Personal</Button></>}
           </Card>}
 
-    {!cycle&&trainingPermission!=="granted"&&trainingPermission!=="unsupported"&&<div className="request-alerts-activate"><button className="training-reminder-activate" onClick={()=>void enableRequestAlerts()}>🔔 Avisar no celular quando meu Personal pedir algo</button>{trainingMessage&&<small className="training-reminder-message">{trainingMessage}</small>}</div>}
+    {!cycle&&trainingPermission!=="granted"&&trainingPermission!=="unsupported"&&<div className="request-alerts-activate"><button className="training-reminder-activate" onClick={()=>void enableRequestAlerts()}>🔔 Avisar no celular quando meu Personal pedir algo ou mandar mensagem</button>{trainingMessage&&<small className="training-reminder-message">{trainingMessage}</small>}</div>}
     <Card className="section-gap compact-followup">
       <div className="section-title"><h2>Personal Trainer</h2></div>
       {data.relationship
@@ -204,7 +205,9 @@ function AthleteHome({data,firstName}:{data:any;firstName:string}){
             </span>
             <span className="relationship-chevron" aria-hidden="true">›</span>
           </button>
-        : <Empty title="Sem Personal vinculado" text="Conecte-se a um profissional para receber novas avaliações e prescrições." action={<Button onClick={()=>navigate("/app/directory")}>Encontrar Personal</Button>}/>} 
+        : null}
+      {data.relationship&&data.relationship.status!=="PENDING"&&<ChatWithTrainer relationshipId={data.relationship.id} name={data.relationship.trainer_name}/>}
+      {!data.relationship&&<Empty title="Sem Personal vinculado" text="Conecte-se a um profissional para receber novas avaliações e prescrições." action={<Button onClick={()=>navigate("/app/directory")}>Encontrar Personal</Button>}/>} 
     </Card>
   </div>;
 }
@@ -301,4 +304,10 @@ function formatPhone(raw:string){
   if(d.length===11)return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
   if(d.length===10)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
   return raw;
+}
+
+function ChatWithTrainer({relationshipId,name}:{relationshipId:string;name:string}){
+  const unread=useUnreadMessages();
+  const first=String(name||"seu Personal").split(/\s+/)[0];
+  return <button type="button" className="msg-open-button wide" onClick={()=>navigate(`/app/messages?r=${encodeURIComponent(relationshipId)}`)}>💬 Conversar com {first}{unread>0&&<span className="msg-badge">{unread}</span>}</button>;
 }

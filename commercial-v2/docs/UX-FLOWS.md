@@ -85,3 +85,12 @@ As seções acima são o desenho original. O fluxo em produção é:
 6. Prescrição: nome do ciclo, duração, contexto e treino da semana por dia (DOM…SÁB), `+ Exercício` (grupo → exercício → séries/reps/descanso), `Marcar como descanso`, `Copiar de outro dia`.
 7. Tela do plano (Personal): salva sozinha; `Virar descanso` / `Virar treino`; `Remover este treino`; `Aprovar e liberar` avisa quais dias estão sem exercício.
 8. Aluno vê o treino: calendário da semana e por modalidade abrindo no dia de hoje; pode remover/reordenar exercícios e marcar descanso naquela semana.
+
+## Mensagens entre aluno e Personal (0.39.0)
+```text
+Aluno: Início → cartão do Personal → 💬 Conversar com <nome>   (ou menu Mensagens)
+Personal: menu Mensagens → lista de alunos (novas em destaque) → conversa
+Personal: Acompanhamento do aluno → 💬 Mensagens
+Selo vermelho no menu Mensagens = mensagens não lidas. Abrir a conversa marca como lida.
+Aviso no celular: "💬 <nome>" com o texto; toque abre a conversa.
+```

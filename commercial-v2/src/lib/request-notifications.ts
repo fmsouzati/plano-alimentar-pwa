@@ -46,7 +46,7 @@ export async function enableRequestNotifications(){
   const permission=await Notification.requestPermission();
   if(permission!=="granted")return "Permissão de notificação não concedida.";
   void tick();
-  return "Pronto! Você vai receber um aviso quando o seu Personal pedir avaliação ou rotina.";
+  return "Pronto! Você vai receber um aviso quando o seu Personal pedir avaliação ou rotina, ou mandar mensagem.";
 }
 
 export function startRequestNotificationRuntime(){

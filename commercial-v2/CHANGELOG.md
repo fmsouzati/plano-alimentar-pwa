@@ -405,3 +405,14 @@ Ajustes do teste ponta a ponta (rotina, início do aluno e contato com o Persona
 - início do aluno: depois de enviar avaliação e rotina, o cartão diz que o próximo ciclo de treino está sendo preparado e normalmente fica pronto em menos de 24 horas;
 - ícone do perfil (iniciais) abre direto a tela `Perfil`; sai o menu `Perfil/Sair`; `↪ Sair da conta` fica dentro do Perfil;
 - cartão do Personal no início do aluno: o cartão inteiro abre o perfil do Personal e mostra o telefone dele (só com vínculo ativo).
+
+## 0.39.0 — 2026-12-10
+Conversa entre aluno e Personal dentro do app:
+- nova tela `Mensagens`: o aluno conversa com o seu Personal; o Personal vê a lista de alunos com a última mensagem e as novas em destaque;
+- mensagens em balões (minhas à direita), separadas por dia (`Hoje`, `Ontem`, data), com horário e `✓ Lida` na última mensagem enviada; atualiza sozinha a cada 5 s com a conversa aberta;
+- selo vermelho com o número de mensagens não lidas no menu `Mensagens`; abrir a conversa marca como lida;
+- aviso no celular (`💬 <nome>` + texto) quando chega mensagem nova, com o app aberto ou em segundo plano; tocar abre a conversa;
+- atalhos: `💬 Conversar com <Personal>` no início do aluno e `💬 Mensagens` no acompanhamento do aluno (Personal);
+- menu do aluno: Início, Treino, Mensagens, Alimentação; menu do Personal: Início, Alunos, Mensagens (o Perfil fica no ícone das iniciais);
+- servidor: `GET /api/messages`, `GET /api/messages/unread`, `GET/POST /api/messages/:relationshipId`, `POST /api/messages/:relationshipId/read`; só aluno e Personal com vínculo ativo; até 2.000 caracteres; limite de 30 mensagens por minuto;
+- migration `0013_messages.sql` (tabela `messages`).

@@ -162,3 +162,11 @@ Quando um Personal encerra a conta no mesmo dia:
 - O telefone do Personal só aparece para o aluno com vínculo `ACTIVE`/`TRANSITION` (não aparece em solicitação pendente).
 - Contato entre aluno e Personal acontece dentro do app (iteração 42: chat próprio com histórico e aviso no celular). Não usar WhatsApp nem link `wa.me`: tira o usuário do app. A API oficial do WhatsApp (Meta) serve para empresa falar com cliente, tem custo por conversa e não atende conversa entre dois usuários.
 - Iteração 43 (ideia do Phil): eventos criados pelo Personal, com convite aos alunos e confirmação de presença.
+
+## Iteração 42: mensagens entre aluno e Personal
+
+- Conversa própria do app, sem WhatsApp. Uma conversa por vínculo (`relationship_id`); só participantes de vínculo `ACTIVE`/`TRANSITION` leem ou escrevem. Vínculo encerrado esconde a conversa, mas o histórico fica no banco.
+- Aviso de mensagem nova usa o mesmo mecanismo dos outros avisos (consulta ao servidor + notificação pelo Service Worker), sem serviço externo. Web Push com o app fechado fica para depois (precisa de chave VAPID).
+- Na primeira abertura do app, mensagens antigas não lidas não geram aviso (só o selo); cada mensagem avisa uma vez.
+- Usuário com os dois papéis vê na tela Mensagens só as conversas do modo atual (`Meu treino` ou `Meus alunos`).
+- Leitura marca todas as mensagens recebidas da conversa como lidas ao abrir; `✓ Lida` aparece só na última mensagem enviada.

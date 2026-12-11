@@ -78,3 +78,12 @@ Todas as rotas usam mesma origem e sessão por cookie HttpOnly.
 ## Iteração 41
 - `GET /api/dashboard` (aluno): `relationship` ganha `trainer_phone` (só dígitos, como cadastrado; `null` quando o vínculo ainda está `PENDING` ou o Personal não informou telefone).
 - `POST /api/intake/:id/routine` e `POST /api/intake/personal/routine`: um dia com `trainingStatus: "REST"` pode ter `workHours: ""` (dia de descanso).
+
+## Iteração 42 — mensagens
+Todas exigem sessão; só participantes de vínculo `ACTIVE`/`TRANSITION`. Outros recebem 404 `Conversa indisponível.`
+- `GET /api/messages`: `{threads:[{relationshipId, myRole:"ATHLETE"|"TRAINER", otherUserId, otherName, otherPhoto, lastBody, lastAt, lastFromMe, unread}]}`, mais recentes primeiro.
+- `GET /api/messages/unread`: `{total, latest:[{id, relationshipId, body (até 140), createdAt, senderName, senderRole}]}` (até 20).
+- `GET /api/messages/:relationshipId[?after=<createdAt>]`: `{relationshipId, myRole, other:{userId,name,photo}, messages:[{id, fromMe, body, createdAt, readAt}]}` (últimas 200 ou as posteriores a `after`). Marca as recebidas como lidas.
+- `POST /api/messages/:relationshipId` `{body}` (1–2.000 caracteres): 201 `{message}`. 422 vazio/longo; 429 acima de 30 por minuto.
+- `POST /api/messages/:relationshipId/read`: marca como lidas; `{ok:true}`.
+- `createdAt` em ISO UTC com milissegundos (`2026-12-11T01:18:11.916Z`).

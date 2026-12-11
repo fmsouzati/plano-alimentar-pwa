@@ -20,10 +20,17 @@ import { startNutritionNotificationRuntime, stopNutritionNotificationRuntime } f
 import { startTrainingNotificationRuntime, stopTrainingNotificationRuntime } from "./lib/training-notifications";
 import { startRequestNotificationRuntime, stopRequestNotificationRuntime } from "./lib/request-notifications";
 import { useEffect } from "react";
+import { startMessageRuntime, stopMessageRuntime } from "./lib/messages";
+import { MessagesPage } from "./pages/MessagesPage";
 
 export default function App(){
   const path=usePath();
   const {user,loading}=useAuth();
+
+  useEffect(()=>{
+    if(user&&(user.roles.includes("ALUNO")||user.roles.includes("PERSONAL_TRAINER"))){startMessageRuntime();return()=>stopMessageRuntime()}
+    stopMessageRuntime();
+  },[user?.id]);
 
   useEffect(()=>{
     if(user?.roles.includes("ALUNO")){
@@ -57,6 +64,7 @@ export default function App(){
   if(path==="/app/guide")return user.roles.includes("ALUNO")?<GuidePage/>:<DashboardPage/>;
   if(path==="/app/hydration")return user.roles.includes("ALUNO")?<HydrationPage/>:<DashboardPage/>;
   if(path==="/app/profile")return <ProfilePage/>;
+  if(path==="/app/messages")return user.roles.includes("ALUNO")||user.roles.includes("PERSONAL_TRAINER")?<MessagesPage/>:<DashboardPage/>;
   if(path==="/app/directory")return user.roles.includes("ALUNO")?<DirectoryPage/>:<DashboardPage/>;
   if(path==="/app/intake")return <IntakePage key={window.location.search}/>;
   if(path==="/app/assessment"&&user.roles.includes("ALUNO")&&new URLSearchParams(window.location.search).has("intake")&&new URLSearchParams(window.location.search).get("athlete")===user.id)return <AssessmentPage key={window.location.search}/>;

@@ -81,6 +81,7 @@ export function AthleteReviewPage(){
     <div className="athlete-workspace-head">
       <div className="eyebrow">ACOMPANHAMENTO DO ALUNO</div>
       <h1 className="athlete-workspace-name">{athleteName||"Aluno"}</h1>
+      {canWrite&&athleteId&&<AthleteChatButton athleteId={athleteId}/>}
     </div>
 
     {message&&<div className={message==="Solicitação enviada ao aluno."?"info-box":"error-box"} role="alert">{message}</div>}
@@ -183,4 +184,11 @@ function weekByDay(sessions:any[]){
     const training=list.filter((s:any)=>s.modality!=="Descanso");
     return {dayOfWeek:d,rest:!training.length,modalities:Array.from(new Set(training.map((s:any)=>String(s.modality)))) as string[],exercises:training.reduce((n:number,s:any)=>n+(Array.isArray(s.exercises)?s.exercises.length:0),0)};
   });
+}
+
+function AthleteChatButton({athleteId}:{athleteId:string}){
+  const [thread,setThread]=useState<{relationshipId:string;unread:number}|null>(null);
+  useEffect(()=>{let active=true;get<{threads:any[]}>("/api/messages").then(d=>{if(!active)return;const t=(d.threads||[]).find(x=>x.myRole==="TRAINER"&&x.otherUserId===athleteId);if(t)setThread({relationshipId:t.relationshipId,unread:t.unread})}).catch(()=>{});return()=>{active=false}},[athleteId]);
+  if(!thread)return null;
+  return <button type="button" className="msg-open-button" onClick={()=>navigate(`/app/messages?r=${encodeURIComponent(thread.relationshipId)}`)}>💬 Mensagens{thread.unread>0&&<span className="msg-badge">{thread.unread}</span>}</button>;
 }

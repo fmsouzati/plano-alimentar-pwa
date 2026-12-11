@@ -1260,6 +1260,107 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   // REMOTE INTAKE: requests are scoped to the exact active relationship.
+  // MENSAGENS (iteração 42) ---------------------------------------------------
+  if (path.startsWith("/api/messages")) {
+    const user = await requireUser(env, request);
+    const rest = path.slice("/api/messages".length);
+
+    if (method === "GET" && (rest === "" || rest === "/")) {
+      const rows = await env.DB.prepare(`
+        SELECT r.id relationship_id,
+          CASE WHEN r.athlete_user_id=? THEN 'ATHLETE' ELSE 'TRAINER' END my_role,
+          CASE WHEN r.athlete_user_id=? THEN r.trainer_user_id ELSE r.athlete_user_id END other_user_id,
+          CASE WHEN r.athlete_user_id=? THEN COALESCE(tp.display_name,tu.first_name||' '||tu.last_name)
+               ELSE au.first_name||' '||au.last_name END other_name,
+          CASE WHEN r.athlete_user_id=? THEN tp.photo_url
+               ELSE COALESCE(NULLIF(ap.photo_url,''),au.photo_url) END other_photo,
+          (SELECT body FROM messages m WHERE m.relationship_id=r.id ORDER BY m.created_at DESC LIMIT 1) last_body,
+          (SELECT created_at FROM messages m WHERE m.relationship_id=r.id ORDER BY m.created_at DESC LIMIT 1) last_at,
+          (SELECT sender_user_id FROM messages m WHERE m.relationship_id=r.id ORDER BY m.created_at DESC LIMIT 1) last_sender,
+          (SELECT COUNT(*) FROM messages m WHERE m.relationship_id=r.id AND m.recipient_user_id=? AND m.read_at IS NULL) unread
+        FROM athlete_trainer_relationships r
+        JOIN users au ON au.id=r.athlete_user_id
+        JOIN users tu ON tu.id=r.trainer_user_id
+        LEFT JOIN trainer_profiles tp ON tp.user_id=r.trainer_user_id
+        LEFT JOIN athlete_profiles ap ON ap.user_id=r.athlete_user_id
+        WHERE (r.athlete_user_id=? OR r.trainer_user_id=?)
+          AND r.status IN ('ACTIVE','TRANSITION') AND au.status='ACTIVE' AND tu.status='ACTIVE'
+        ORDER BY COALESCE(last_at,'') DESC, other_name
+      `).bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id).all<any>();
+      const threads=(rows.results||[]).map((x:any)=>({relationshipId:x.relationship_id,myRole:x.my_role,otherUserId:x.other_user_id,otherName:x.other_name,otherPhoto:x.other_photo||null,lastBody:x.last_body||null,lastAt:x.last_at||null,lastFromMe:x.last_sender===user.id,unread:Number(x.unread)||0}));
+      return json({threads});
+    }
+
+    if (method === "GET" && rest === "/unread") {
+      const rows = await env.DB.prepare(`
+        SELECT m.id,m.relationship_id,m.body,m.created_at,
+          CASE WHEN r.trainer_user_id=m.sender_user_id THEN 'TRAINER' ELSE 'ATHLETE' END sender_role,
+          CASE WHEN r.trainer_user_id=m.sender_user_id THEN COALESCE(tp.display_name,su.first_name||' '||su.last_name)
+               ELSE su.first_name||' '||su.last_name END sender_name
+        FROM messages m
+        JOIN athlete_trainer_relationships r ON r.id=m.relationship_id
+        JOIN users su ON su.id=m.sender_user_id
+        LEFT JOIN trainer_profiles tp ON tp.user_id=m.sender_user_id
+        WHERE m.recipient_user_id=? AND m.read_at IS NULL AND r.status IN ('ACTIVE','TRANSITION')
+        ORDER BY m.created_at DESC LIMIT 20
+      `).bind(user.id).all<any>();
+      const total=(await env.DB.prepare(`SELECT COUNT(*) total FROM messages m JOIN athlete_trainer_relationships r ON r.id=m.relationship_id WHERE m.recipient_user_id=? AND m.read_at IS NULL AND r.status IN ('ACTIVE','TRANSITION')`).bind(user.id).first<any>())?.total||0;
+      return json({total:Number(total),latest:(rows.results||[]).map((x:any)=>({id:x.id,relationshipId:x.relationship_id,body:String(x.body).slice(0,140),createdAt:x.created_at,senderName:x.sender_name,senderRole:x.sender_role}))});
+    }
+
+    const match = rest.match(/^\/([A-Za-z0-9-]{1,64})(\/read)?$/);
+    if (!match) return error("Rota não encontrada.", 404);
+    const relationshipId = match[1];
+    const rel = await env.DB.prepare(`
+      SELECT r.id,r.athlete_user_id,r.trainer_user_id,
+        COALESCE(tp.display_name,tu.first_name||' '||tu.last_name) trainer_name,tp.photo_url trainer_photo,
+        au.first_name||' '||au.last_name athlete_name,COALESCE(NULLIF(ap.photo_url,''),au.photo_url) athlete_photo
+      FROM athlete_trainer_relationships r
+      JOIN users au ON au.id=r.athlete_user_id
+      JOIN users tu ON tu.id=r.trainer_user_id
+      LEFT JOIN trainer_profiles tp ON tp.user_id=r.trainer_user_id
+      LEFT JOIN athlete_profiles ap ON ap.user_id=r.athlete_user_id
+      WHERE r.id=? AND (r.athlete_user_id=? OR r.trainer_user_id=?) AND r.status IN ('ACTIVE','TRANSITION')
+    `).bind(relationshipId,user.id,user.id).first<any>();
+    if (!rel) return error("Conversa indisponível.", 404);
+    const iAmAthlete = rel.athlete_user_id === user.id;
+    const otherUserId = iAmAthlete ? rel.trainer_user_id : rel.athlete_user_id;
+
+    if (method === "POST" && match[2] === "/read") {
+      await env.DB.prepare(`UPDATE messages SET read_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE relationship_id=? AND recipient_user_id=? AND read_at IS NULL`).bind(relationshipId,user.id).run();
+      return json({ok:true});
+    }
+
+    if (method === "GET" && !match[2]) {
+      const after = clean(url.searchParams.get("after")) || "";
+      const rows = after
+        ? await env.DB.prepare(`SELECT id,sender_user_id,body,created_at,read_at FROM messages WHERE relationship_id=? AND created_at>? ORDER BY created_at ASC LIMIT 200`).bind(relationshipId,after).all<any>()
+        : await env.DB.prepare(`SELECT * FROM (SELECT id,sender_user_id,body,created_at,read_at FROM messages WHERE relationship_id=? ORDER BY created_at DESC LIMIT 200) ORDER BY created_at ASC`).bind(relationshipId).all<any>();
+      await env.DB.prepare(`UPDATE messages SET read_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE relationship_id=? AND recipient_user_id=? AND read_at IS NULL`).bind(relationshipId,user.id).run();
+      return json({
+        relationshipId,
+        myRole: iAmAthlete ? "ATHLETE" : "TRAINER",
+        other: { userId: otherUserId, name: iAmAthlete ? rel.trainer_name : rel.athlete_name, photo: (iAmAthlete ? rel.trainer_photo : rel.athlete_photo) || null },
+        messages: (rows.results||[]).map((m:any)=>({id:m.id,fromMe:m.sender_user_id===user.id,body:m.body,createdAt:m.created_at,readAt:m.read_at||null})),
+      });
+    }
+
+    if (method === "POST" && !match[2]) {
+      const body = await readJson<any>(request);
+      const text = typeof body?.body === "string" ? body.body.replace(/\r\n/g,"\n").trim() : "";
+      if (!text) return error("Escreva uma mensagem.", 422);
+      if (text.length > 2000) return error("A mensagem pode ter até 2.000 caracteres.", 422);
+      const recent = await env.DB.prepare(`SELECT COUNT(*) total FROM messages WHERE sender_user_id=? AND created_at>strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute')`).bind(user.id).first<any>();
+      if (Number(recent?.total||0) >= 30) return error("Muitas mensagens em pouco tempo. Aguarde um minuto.", 429);
+      const id = uuid();
+      await env.DB.prepare(`INSERT INTO messages(id,relationship_id,sender_user_id,recipient_user_id,body) VALUES(?,?,?,?,?)`).bind(id,relationshipId,user.id,otherUserId,text).run();
+      const saved = await env.DB.prepare(`SELECT id,body,created_at FROM messages WHERE id=?`).bind(id).first<any>();
+      return json({ message: { id, fromMe: true, body: saved?.body ?? text, createdAt: saved?.created_at, readAt: null } }, 201);
+    }
+
+    return error("Método não permitido.", 405);
+  }
+
   if (path === "/api/intake" && (method === "GET" || method === "POST")) {
     const user=await requireUser(env,request);
     if(method==="POST"){

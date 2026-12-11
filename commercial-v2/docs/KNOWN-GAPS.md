@@ -47,3 +47,9 @@ Avisos de solicitação, alimentação e treino são mostrados pelo próprio app
 - o mesmo treino semanal vale para todas as semanas; ajuste do Personal vale da semana aberta em diante; não há progressão automática de carga por fase;
 - o aluno não adiciona exercícios (só remove, reordena e marca descanso na semana);
 - rascunho da prescrição e da rotina fica só no aparelho (localStorage) até salvar/enviar.
+
+## Mensagens (iteração 42)
+- o aviso de mensagem nova funciona com o app aberto ou em segundo plano recente no celular (consulta a cada 30 s); com o app totalmente fechado ainda não chega aviso (falta Web Push com chave VAPID no Worker);
+- só texto: sem foto, áudio ou anexo;
+- sem apagar ou editar mensagem enviada;
+- conversa existe só enquanto o vínculo está ativo; ao encerrar o vínculo, o histórico fica guardado mas não aparece.
