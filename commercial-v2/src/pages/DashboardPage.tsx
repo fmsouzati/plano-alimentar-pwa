@@ -216,6 +216,7 @@ function AthleteHome({data,firstName}:{data:any;firstName:string}){
 }
 
 function TrainerHome({data,firstName}:{data:any;firstName:string}){
+  const unread=useUnreadMessages();
   const pending=data.pendingRelationships?.results||[];
   const active=data.activeAthletes?.results||[];
 
@@ -233,6 +234,7 @@ function TrainerHome({data,firstName}:{data:any;firstName:string}){
       <Shortcut icon="👥" tone="students" title="Meus alunos" text={`${active.length} ativo${active.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer")}/>
       <Shortcut icon="📨" tone="assessment" title="Solicitações" text={`${pending.length} pendente${pending.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer?action=requests")}/>
       <Shortcut icon="📅" tone="students" title="Eventos" text="Criar e ver presença" onClick={()=>navigate("/app/events")}/>
+      <Shortcut icon="💬" tone="assessment" title="Mensagens" text={unread?`${unread} nova${unread===1?"":"s"}`:"Conversas com alunos"} badge={unread} onClick={()=>navigate("/app/messages")}/>
     </div>
 
     <Card>
@@ -253,11 +255,14 @@ function TrainerHome({data,firstName}:{data:any;firstName:string}){
 }
 
 function AthleteShortcuts({cycle}:{cycle:any}){
+  const unread=useUnreadMessages();
   return <div className="athlete-shortcuts section-gap">
     <Shortcut icon="🍽️" tone="food" title="Plano Alimentar" text="Refeições e macros" onClick={()=>navigate("/app/nutrition")}/>
     <Shortcut icon="🏋️" tone="training" title="Treinos" text="Ficha e sessões da semana" onClick={()=>navigate(`/app/plan?week=${cycle?.currentWeek||1}`)}/>
-    <Shortcut icon="🌿" tone="guide" title="Guia Flexível 80/20" text="Substituições práticas" onClick={()=>navigate("/app/guide")}/>
+    <Shortcut icon="💬" tone="progress" title="Mensagens" text={unread?`${unread} nova${unread===1?"":"s"} do seu Personal`:"Fale com o seu Personal"} badge={unread} onClick={()=>navigate("/app/messages")}/>
     <Shortcut icon="📈" tone="progress" title="Evolução" text="Histórico e medidas" onClick={()=>navigate("/app/evolution")}/>
+    <Shortcut icon="🌿" tone="guide" title="Guia Flexível 80/20" text="Substituições práticas" onClick={()=>navigate("/app/guide")}/>
+    <Shortcut icon="📅" tone="training" title="Eventos" text="Convites do seu Personal" onClick={()=>navigate("/app/events")}/>
   </div>;
 }
 
@@ -298,7 +303,7 @@ function shortSession(session:any){
   if(session.modality==="Descanso")return "Descanso";
   return session.modality||session.sessionType||"Treino";
 }
-function Shortcut({icon,tone,title,text,onClick}:{icon:string;tone:string;title:string;text:string;onClick:()=>void}){return <button className={`athlete-shortcut ${tone}`} onClick={onClick}><span className="shortcut-icon">{icon}</span><strong>{title}</strong><small>{text}</small></button>;}
+function Shortcut({icon,tone,title,text,onClick,badge=0}:{icon:string;tone:string;title:string;text:string;onClick:()=>void;badge?:number}){return <button className={`athlete-shortcut ${tone}`} onClick={onClick}><span className="shortcut-icon">{icon}{badge>0&&<span className="nav-badge shortcut-badge">{badge>99?"99+":badge}</span>}</span><strong>{title}</strong><small>{text}</small></button>;}
 function Task({done,title,text,action}:{done:boolean;title:string;text:string;action:()=>void}){return <div className="task-row"><div className={`task-icon ${done?"done":""}`}>{done?"✓":"○"}</div><div className="grow"><strong>{title}</strong><small>{text}</small></div><Button variant="secondary" onClick={action}>{done?"Ver":"Preencher"}</Button></div>;}
 function Metric({value,label}:{value:number;label:string}){return <div className="metric-card"><strong>{value}</strong><span>{label}</span></div>;}
 

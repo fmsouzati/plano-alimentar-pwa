@@ -1,7 +1,7 @@
+import { useEffect, useState } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { navigate } from "./lib/router";
 import { useAuth } from "./lib/auth";
-import { useUnreadMessages } from "./lib/messages";
 import { useAppMode } from "./lib/app-mode";
 
 export function Button({
@@ -49,8 +49,17 @@ export function Shell({ children }: { children: ReactNode; title: string }) {
   const {mode,setMode}=useAppMode(isTrainer,isAthlete);
   const path=window.location.pathname;
   const showBack=path!=="/app";
+  const [typing,setTyping]=useState(false);
+  useEffect(()=>{
+    const isField=(t:EventTarget|null)=>t instanceof HTMLElement&&(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&!["checkbox","radio","button","submit","range","file"].includes((t as HTMLInputElement).type))||t.tagName==="SELECT"||t.isContentEditable);
+    const on=(e:FocusEvent)=>{if(isField(e.target))setTyping(true)};
+    // No iPhone o teclado desloca a janela inteira; ao fechar, voltamos ao enquadramento normal.
+    const off=()=>window.setTimeout(()=>{const still=isField(document.activeElement);setTyping(still);if(!still&&(window.scrollY||window.scrollX))window.scrollTo(0,0)},60);
+    document.addEventListener("focusin",on);document.addEventListener("focusout",off);
+    return()=>{document.removeEventListener("focusin",on);document.removeEventListener("focusout",off)};
+  },[]);
+  const inConversation=path==="/app/messages"&&new URLSearchParams(window.location.search).has("r");
 
-  const unread=useUnreadMessages();
   type NavItem={href:string;label:string;icon:string;badge?:number};
   let links:NavItem[]=[];
 
@@ -64,14 +73,12 @@ export function Shell({ children }: { children: ReactNode; title: string }) {
     links=[
       {href:"/app",label:"Início",icon:"🏠"},
       {href:"/app/trainer",label:"Alunos",icon:"👥"},
-      {href:"/app/messages",label:"Mensagens",icon:"💬",badge:unread},
       {href:"/app/events",label:"Eventos",icon:"📅"}
     ];
   }else if(isAthlete){
     links=[
       {href:"/app",label:"Início",icon:"🏠"},
       {href:"/app/plan",label:"Treino",icon:"🏋️"},
-      {href:"/app/messages",label:"Mensagens",icon:"💬",badge:unread},
       {href:"/app/nutrition",label:"Alimentação",icon:"🍽️"}
     ];
   }else{
@@ -112,10 +119,10 @@ export function Shell({ children }: { children: ReactNode; title: string }) {
       </div>
     </header>
     <main className="page">{children}</main>
-    <nav className={`bottom-nav nav-${links.length}`}>
+    {!inConversation&&!typing&&<nav className={`bottom-nav nav-${links.length}`}>
       {links.map(item=><button key={item.href} className={active(item.href)?"active":""} onClick={()=>navigate(item.href)}>
         <span className="bottom-nav-icon">{item.icon}{!!item.badge&&<span className="nav-badge" aria-label={`${item.badge} mensagens novas`}>{item.badge>99?"99+":item.badge}</span>}</span><span>{item.label}</span>
       </button>)}
-    </nav>
+    </nav>}
   </div>;
 }

@@ -427,3 +427,12 @@ Eventos do Personal com confirmação de presença:
 - aviso no celular `📅 Convite: <título>` quando chega convite novo (uma vez por evento); tocar abre o evento;
 - servidor: `GET/POST /api/events`, `GET /api/events/pending`, `GET/PUT /api/events/:id`, `POST /api/events/:id/respond`, `POST /api/events/:id/cancel`;
 - migration `0014_events.sql` (tabelas `events` e `event_invites`).
+
+## 0.41.0 — 2026-12-11
+Ajustes da validação de mensagens e eventos:
+- conversa: horário legível também nas minhas mensagens; iniciais do avatar centralizadas; tocar no nome do Personal abre direto o perfil dele (sem passar pela tela `Encontrar Personal`) e voltar retorna à conversa;
+- conversa: sem o menu de baixo; caixa de escrever fixa no rodapé, branca e sem desfoque; texto com 16 px (o iPhone não dá mais zoom ao tocar, nada de "pinça" para voltar); a conversa rola até a última mensagem ao enviar e receber;
+- em qualquer tela, o menu de baixo some enquanto o teclado está aberto e a tela volta ao enquadramento quando o teclado fecha;
+- `Mensagens` saiu do menu de baixo: aluno tem o atalho no início (Plano Alimentar, Treinos, Mensagens, Evolução, Guia 80/20, Eventos), Personal tem o atalho ao lado de Eventos; os dois mostram o número de mensagens novas;
+- Perfil: `Sair da conta` antes de `Segurança`;
+- eventos: data, início e término não se sobrepõem mais; saiu a lista de emojis (o teclado do celular já tem); formatação com negrito, itálico, sublinhado (`__texto__`) e lista; `Convidar todos os alunos` e a lista de alunos com caixa de marcar no tamanho certo.

@@ -178,3 +178,10 @@ Quando um Personal encerra a conta no mesmo dia:
 - Só alunos com vínculo ativo podem ser convidados. O aluno vê o primeiro nome e a inicial do sobrenome de quem confirmou (estimula a participação sem expor dados); só o Personal vê a lista completa.
 - Cancelar não apaga: o evento aparece como cancelado para todos.
 - Fora desta iteração: lembrete automático no dia, `Abrir no mapa`, eventos repetidos, foto do evento.
+
+## Iteração 44: ajustes de mensagens e eventos
+
+- Campos de texto com 16 px no celular evitam o zoom automático do iPhone.
+- O menu de baixo fica escondido enquanto o teclado está aberto (qualquer campo de texto) e na tela de conversa; ao fechar o teclado, a janela volta ao topo para não ficar fora do enquadramento.
+- Mensagens e Eventos ficam como atalhos no início, não no menu de baixo (pedido do Phil). O menu do Personal: Início, Alunos, Eventos.
+- Aviso com o app fechado (Web Push) continua pendente; ver `KNOWN-GAPS.md`.

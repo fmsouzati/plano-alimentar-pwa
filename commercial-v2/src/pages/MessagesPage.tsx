@@ -122,10 +122,16 @@ function ConversationView({relationshipId}:{relationshipId:string}){
     return()=>window.clearInterval(t);
   },[data,relationshipId]);
 
+  // A rolagem da tela fica no elemento .page; mantemos a conversa colada no fim quando o usuário já está lá.
+  useEffect(()=>{
+    const page=document.querySelector<HTMLElement>(".page");if(!page)return;
+    const on=()=>{stick.current=page.scrollHeight-page.scrollTop-page.clientHeight<120};
+    page.addEventListener("scroll",on,{passive:true});
+    return()=>page.removeEventListener("scroll",on);
+  },[]);
   useLayoutEffect(()=>{
-    const el=listRef.current;if(!el)return;
-    if(stick.current)el.scrollTop=el.scrollHeight;
-    window.scrollTo({top:document.body.scrollHeight});
+    const page=document.querySelector<HTMLElement>(".page");
+    if(page&&stick.current)page.scrollTop=page.scrollHeight;
   },[data?.messages.length]);
 
   async function send(){
@@ -137,6 +143,7 @@ function ConversationView({relationshipId}:{relationshipId:string}){
     stick.current=true;
     setData(old=>old?{...old,messages:[...old.messages,{id:tempId,fromMe:true,body,createdAt:new Date().toISOString(),readAt:null,pending:true}]}:old);
     setText("");
+    if(inputRef.current)inputRef.current.style.height="";
     try{
       const r=await post<{message:Message}>(`/api/messages/${encodeURIComponent(relationshipId)}`,{body});
       setData(old=>old?{...old,messages:old.messages.map(m=>m.id===tempId?r.message:m)}:old);
@@ -161,7 +168,7 @@ function ConversationView({relationshipId}:{relationshipId:string}){
         <span className="msg-header-chevron" aria-hidden="true">›</span>
       </button>
       <NotifyPrompt text="Avisar no celular quando chegar resposta"/>
-      <div className="msg-list" ref={listRef} onScroll={e=>{const el=e.currentTarget;stick.current=el.scrollHeight-el.scrollTop-el.clientHeight<80}} aria-live="polite">
+      <div className="msg-list" ref={listRef} aria-live="polite">
         {!data.messages.length&&<div className="msg-empty"><strong>Nenhuma mensagem ainda</strong><p className="muted">{data.myRole==="ATHLETE"?"Tire dúvidas do treino, avise sobre dor ou mudança na rotina. Seu Personal recebe aqui no app.":"Mande um recado para o aluno. Ele recebe aqui no app."}</p></div>}
         {data.messages.map((m,i)=>{
           const prev=data.messages[i-1];

@@ -214,6 +214,10 @@ export function ProfilePage(){
       </form>
     </Card></>}
 
+    <Card className="logout-card">
+      <Button type="button" variant="secondary" className="logout-button" onClick={async()=>{await logout();window.history.replaceState({},"","/login");navigate("/login")}}>↪ Sair da conta</Button>
+    </Card>
+
     <Card className="account-action-card">
       <div className="eyebrow">SEGURANÇA</div>
       {!admin&&!passwordOpen?<Button type="button" variant="secondary" onClick={()=>{setErrorMessage("");setPasswordOpen(true)}}>Atualizar senha</Button>:<>
@@ -228,10 +232,6 @@ export function ProfilePage(){
         <Button type="submit" disabled={securityBusy}>{securityBusy?"Atualizando…":"Confirmar atualização"}</Button>
         {!admin&&<Button type="button" variant="secondary" disabled={securityBusy} onClick={()=>{setPasswordOpen(false);setCurrentPassword("");setNewPassword("");setConfirmPassword("");setErrorMessage("")}}>Cancelar</Button>}
       </form></>}
-    </Card>
-
-    <Card className="logout-card">
-      <Button type="button" variant="secondary" className="logout-button" onClick={async()=>{await logout();window.history.replaceState({},"","/login");navigate("/login")}}>↪ Sair da conta</Button>
     </Card>
 
     {!admin&&<Card className="danger-card account-action-card">

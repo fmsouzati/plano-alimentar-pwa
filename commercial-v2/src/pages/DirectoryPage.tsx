@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button, Card, Empty, Pill, Shell } from "../components";
 import type { Trainer } from "../types";
 import { get, post } from "../lib/api";
+import { navigate } from "../lib/router";
 
 type TrainerWithRelationship = Trainer & { relationship_status?: "PENDING"|"ACTIVE"|"TRANSITION"|null };
 const initials=(name="")=>name.split(" ").slice(0,2).map(x=>x[0]).join("").toUpperCase();
@@ -12,8 +13,9 @@ export function DirectoryPage(){
   const [city,setCity]=useState("");
   const [selected,setSelected]=useState<TrainerWithRelationship|null>(null);
   const [message,setMessage]=useState("");
-  const [loading,setLoading]=useState(false);
   const trainerFromUrl=new URLSearchParams(window.location.search).get("trainer");
+  const [loading,setLoading]=useState(!!trainerFromUrl);
+  const closeProfile=()=>{setSelected(null);if(trainerFromUrl){if(window.history.length>1)window.history.back();else navigate("/app")}};
 
   async function load(nextQ=q,nextCity=city){
     setLoading(true);
@@ -53,6 +55,8 @@ export function DirectoryPage(){
     if(t.relationship_status==="TRANSITION")return "Acompanhamento em transição";
     return "Solicitar acompanhamento";
   }
+
+  if(trainerFromUrl&&!selected&&loading)return <Shell title=""><div className="stack directory-page"><div className="skeleton tall"/></div></Shell>;
 
   return <Shell title="Encontrar Personal"><div className="stack directory-page">
     <Card className="directory-search-card">
@@ -101,12 +105,12 @@ export function DirectoryPage(){
 
     {selected&&<div className="trainer-profile-screen" role="dialog" aria-modal="true" aria-label={`Perfil de ${selected.display_name}`}>
       <div className="trainer-profile-screen-top">
-        <button type="button" className="trainer-profile-back" onClick={()=>{setSelected(null);if(trainerFromUrl)window.history.replaceState({},"","/app/directory")}} aria-label="Fechar perfil">‹</button>
+        <button type="button" className="trainer-profile-back" onClick={closeProfile} aria-label="Fechar perfil">‹</button>
         <div>
           <div className="eyebrow">PERFIL PROFISSIONAL</div>
           <strong>Personal Trainer</strong>
         </div>
-        <button type="button" className="trainer-profile-close" onClick={()=>{setSelected(null);if(trainerFromUrl)window.history.replaceState({},"","/app/directory")}} aria-label="Fechar">×</button>
+        <button type="button" className="trainer-profile-close" onClick={closeProfile} aria-label="Fechar">×</button>
       </div>
 
       <div className="trainer-profile-screen-scroll">

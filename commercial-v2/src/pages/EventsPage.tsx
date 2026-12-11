@@ -4,7 +4,7 @@ import { get, post, put } from "../lib/api";
 import { useAppMode } from "../lib/app-mode";
 import { useAuth } from "../lib/auth";
 import { formatEventDate, localNowKey, refreshPendingEvents } from "../lib/events";
-import { EMOJIS, RichText, applyFormat } from "../lib/rich-text";
+import { RichText, applyFormat } from "../lib/rich-text";
 import { navigate } from "../lib/router";
 
 type EventItem={id:string;title:string;description:string;location:string;startsAt:string;endsAt:string|null;canceled:boolean;invited:number;going:number;notGoing:number;myStatus:"PENDING"|"GOING"|"NOT_GOING"|null;trainerName:string|null};
@@ -162,9 +162,9 @@ function EventForm({eventId}:{eventId?:string}){
     }).catch(e=>setMessage((e as Error).message));
   },[eventId]);
 
-  function format(kind:"bold"|"italic"|"list"|"emoji",emoji=""){
+  function format(kind:"bold"|"italic"|"underline"|"list"){
     const el=ref.current;if(!el)return;
-    const r=applyFormat(el,kind,emoji);setDescription(r.value.slice(0,3000));
+    const r=applyFormat(el,kind);setDescription(r.value.slice(0,3000));
     requestAnimationFrame(()=>{el.focus();el.setSelectionRange(r.cursor,r.cursor)});
   }
 
@@ -199,26 +199,26 @@ function EventForm({eventId}:{eventId?:string}){
       <div className="field">
         <span className="field-label">Descrição</span>
         <div className="rich-toolbar" role="toolbar" aria-label="Formatação">
-          <button type="button" onClick={()=>format("bold")} aria-label="Negrito"><strong>B</strong></button>
-          <button type="button" onClick={()=>format("italic")} aria-label="Itálico"><em>I</em></button>
-          <button type="button" onClick={()=>format("list")} aria-label="Lista">• Lista</button>
+          <button type="button" disabled={preview} onClick={()=>format("bold")} aria-label="Negrito"><strong>B</strong></button>
+          <button type="button" disabled={preview} onClick={()=>format("italic")} aria-label="Itálico"><em>I</em></button>
+          <button type="button" disabled={preview} onClick={()=>format("underline")} aria-label="Sublinhado"><u>S</u></button>
+          <button type="button" disabled={preview} onClick={()=>format("list")} aria-label="Lista">• Lista</button>
           <button type="button" className={preview?"active":""} onClick={()=>setPreview(v=>!v)}>{preview?"✎ Escrever":"👁 Ver como fica"}</button>
         </div>
-        <div className="emoji-row" aria-label="Emojis">{EMOJIS.map(x=><button type="button" key={x} onClick={()=>{if(preview)setPreview(false);requestAnimationFrame(()=>format("emoji",x))}}>{x}</button>)}</div>
         {preview?<div className="rich-preview">{description.trim()?<RichText text={description}/>:<p className="muted">Nada escrito ainda.</p>}</div>
-        :<textarea ref={ref} rows={6} maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)} placeholder={"Ex.: Vamos correr 5 km juntos 🏃\n• Leve água 💧\n• **Chegue 10 minutos antes**"}/>}
-        <small className="muted">Selecione um trecho e toque em B ou I. Comece a linha com • para lista.</small>
+        :<textarea ref={ref} rows={6} maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)} placeholder={"Ex.: Vamos correr 5 km juntos\n• Leve água\n• Chegue 10 minutos antes"}/>}
+        <small className="muted">Selecione um trecho e toque em B, I ou S. Os emojis vêm do teclado do celular.</small>
       </div>
     </Card>
 
     <Card>
       <h2>Convidar alunos</h2>
       {!athletes?<div className="skeleton"/>:!athletes.length?<p className="muted">Você ainda não tem alunos ativos.</p>:<>
-        {!eventId&&<label className="event-invite-all"><input type="checkbox" checked={inviteAll} onChange={e=>setInviteAll(e.target.checked)}/> Convidar todos os alunos ({athletes.length})</label>}
+        {!eventId&&<label className="event-invite-all"><input type="checkbox" checked={inviteAll} onChange={e=>setInviteAll(e.target.checked)}/><span>Convidar todos os alunos ({athletes.length})</span></label>}
         {(!inviteAll||eventId)&&<div className="event-invite-list">{athletes.map(a=>{const was=already.includes(a.id);return <label key={a.id} className={`event-invite-row ${was?"invited":""}`}>
           <input type="checkbox" checked={picked.includes(a.id)} disabled={was} onChange={()=>toggle(a.id)}/>
           <span className="event-person-avatar">{a.photo?<img src={a.photo} alt=""/>:initials(a.name)}</span>
-          <span>{a.name}{was&&<small> • já convidado</small>}</span>
+          <span className="event-invite-name">{a.name}{was&&<small>já convidado</small>}</span>
         </label>})}</div>}
         {eventId&&<button type="button" className="event-select-all" onClick={()=>setPicked(Array.from(new Set([...already,...athletes.map(a=>a.id)])))}>Convidar todos</button>}
       </>}
