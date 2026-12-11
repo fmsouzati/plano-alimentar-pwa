@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Card, Empty, Shell } from "../components";
 import { get, post } from "../lib/api";
 import { useUnreadMessages } from "../lib/messages";
+import { formatEventDate, localNowKey, usePendingEvents } from "../lib/events";
 import { navigate } from "../lib/router";
 import { useAuth } from "../lib/auth";
 import { useAppMode } from "../lib/app-mode";
@@ -134,6 +135,8 @@ function AthleteHome({data,firstName}:{data:any;firstName:string}){
       {cycle&&<CycleProgress cycle={cycle}/>} 
     </section>
 
+    <AthleteEventsCard/>
+
     {continuityNotice&&<Card className="trainer-exit-notice">
       <div className="trainer-exit-icon">↗</div>
       <div className="grow">
@@ -229,6 +232,7 @@ function TrainerHome({data,firstName}:{data:any;firstName:string}){
     <div className="trainer-home-shortcuts professional-shortcuts">
       <Shortcut icon="👥" tone="students" title="Meus alunos" text={`${active.length} ativo${active.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer")}/>
       <Shortcut icon="📨" tone="assessment" title="Solicitações" text={`${pending.length} pendente${pending.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer?action=requests")}/>
+      <Shortcut icon="📅" tone="students" title="Eventos" text="Criar e ver presença" onClick={()=>navigate("/app/events")}/>
     </div>
 
     <Card>
@@ -310,4 +314,26 @@ function ChatWithTrainer({relationshipId,name}:{relationshipId:string;name:strin
   const unread=useUnreadMessages();
   const first=String(name||"seu Personal").split(/\s+/)[0];
   return <button type="button" className="msg-open-button wide" onClick={()=>navigate(`/app/messages?r=${encodeURIComponent(relationshipId)}`)}>💬 Conversar com {first}{unread>0&&<span className="msg-badge">{unread}</span>}</button>;
+}
+
+function AthleteEventsCard(){
+  const pendingCount=usePendingEvents();
+  const [events,setEvents]=useState<any[]|null>(null);
+  useEffect(()=>{let active=true;get<any>("/api/events").then(d=>{if(active)setEvents(d.invited||[])}).catch(()=>active&&setEvents([]));return()=>{active=false}},[pendingCount]);
+  if(!events)return null;
+  const now=localNowKey();
+  const upcoming=events.filter((e:any)=>!e.canceled&&(e.endsAt||e.startsAt)>=now);
+  if(!upcoming.length)return null;
+  const pending=upcoming.filter((e:any)=>e.myStatus==="PENDING");
+  const next=pending[0]||upcoming[0];
+  return <button type="button" className={`card athlete-events-card ${pending.length?"pending":""}`} onClick={()=>navigate(pending.length===1||upcoming.length===1?`/app/events?id=${encodeURIComponent(next.id)}`:"/app/events")}>
+    <span className="athlete-events-icon" aria-hidden="true">📅</span>
+    <span className="athlete-events-info">
+      <span className="eyebrow">{pending.length?`${pending.length} CONVITE${pending.length>1?"S":""} PARA RESPONDER`:"PRÓXIMO EVENTO"}</span>
+      <strong>{next.title}</strong>
+      <small>{formatEventDate(next.startsAt,next.endsAt)}{next.location?` • 📍 ${next.location}`:""}</small>
+      <small className="athlete-events-status">{next.myStatus==="GOING"?"✅ Você vai":next.myStatus==="NOT_GOING"?"❌ Você não vai":"Toque para responder: vou ou não vou"}</small>
+    </span>
+    <span className="relationship-chevron" aria-hidden="true">›</span>
+  </button>;
 }

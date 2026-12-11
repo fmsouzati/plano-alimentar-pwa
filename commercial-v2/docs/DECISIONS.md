@@ -170,3 +170,11 @@ Quando um Personal encerra a conta no mesmo dia:
 - Na primeira abertura do app, mensagens antigas não lidas não geram aviso (só o selo); cada mensagem avisa uma vez.
 - Usuário com os dois papéis vê na tela Mensagens só as conversas do modo atual (`Meu treino` ou `Meus alunos`).
 - Leitura marca todas as mensagens recebidas da conversa como lidas ao abrir; `✓ Lida` aparece só na última mensagem enviada.
+
+## Iteração 43: eventos do Personal
+
+- Data e horário do evento ficam como horário local de quem criou (`AAAA-MM-DDTHH:MM`), sem conversão de fuso: Personal e alunos estão na mesma cidade na maioria dos casos.
+- Descrição usa formatação simples em texto (`**negrito**`, `_itálico_`, linhas com `•`/`-`), mostrada sem HTML (não há como injetar código).
+- Só alunos com vínculo ativo podem ser convidados. O aluno vê o primeiro nome e a inicial do sobrenome de quem confirmou (estimula a participação sem expor dados); só o Personal vê a lista completa.
+- Cancelar não apaga: o evento aparece como cancelado para todos.
+- Fora desta iteração: lembrete automático no dia, `Abrir no mapa`, eventos repetidos, foto do evento.

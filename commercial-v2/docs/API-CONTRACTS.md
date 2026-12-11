@@ -87,3 +87,12 @@ Todas exigem sessão; só participantes de vínculo `ACTIVE`/`TRANSITION`. Outro
 - `POST /api/messages/:relationshipId` `{body}` (1–2.000 caracteres): 201 `{message}`. 422 vazio/longo; 429 acima de 30 por minuto.
 - `POST /api/messages/:relationshipId/read`: marca como lidas; `{ok:true}`.
 - `createdAt` em ISO UTC com milissegundos (`2026-12-11T01:18:11.916Z`).
+
+## Iteração 43 — eventos
+- `GET /api/events`: `{organized:[…] (Personal), invited:[…] (aluno)}`; item `{id,title,description,location,startsAt,endsAt,canceled,invited,going,notGoing,myStatus,trainerName}`; últimos 60 dias em diante.
+- `GET /api/events/pending` (aluno): `{total, events:[{id,title,startsAt,trainerName}]}` convites sem resposta, não cancelados.
+- `POST /api/events` (Personal): `{title (1–100), description (até 3.000), location (até 200), startsAt "AAAA-MM-DDTHH:MM", endsAt?, inviteAll?:boolean, athleteIds?:string[]}` → 201 `{id, invited}`. Só alunos com vínculo ativo.
+- `GET /api/events/:id`: dono recebe `invites:[{athleteUserId,name,photo,status,respondedAt}]`; convidado recebe `myStatus` e `goingNames`. Ambos: `counts {invited,going,notGoing,pending}`.
+- `PUT /api/events/:id` (dono): mesmos campos; `athleteIds`/`inviteAll` só acrescentam convites.
+- `POST /api/events/:id/respond` (convidado): `{status:"GOING"|"NOT_GOING"}`. 409 se cancelado.
+- `POST /api/events/:id/cancel` (dono).

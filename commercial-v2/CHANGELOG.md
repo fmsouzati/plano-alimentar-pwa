@@ -416,3 +416,14 @@ Conversa entre aluno e Personal dentro do app:
 - menu do aluno: Início, Treino, Mensagens, Alimentação; menu do Personal: Início, Alunos, Mensagens (o Perfil fica no ícone das iniciais);
 - servidor: `GET /api/messages`, `GET /api/messages/unread`, `GET/POST /api/messages/:relationshipId`, `POST /api/messages/:relationshipId/read`; só aluno e Personal com vínculo ativo; até 2.000 caracteres; limite de 30 mensagens por minuto;
 - migration `0013_messages.sql` (tabela `messages`).
+
+## 0.40.0 — 2026-12-11
+Eventos do Personal com confirmação de presença:
+- Personal: nova tela `Eventos` (menu e atalho no início) para criar evento com título, data, início e término, local e descrição;
+- descrição com formatação simples (negrito, itálico, lista com `•`), barra de emojis e `👁 Ver como fica`;
+- convite para todos os alunos ativos de uma vez ou só os escolhidos; ao editar, dá para convidar mais alunos;
+- lista de presença por evento: `✅ Vão`, `❌ Não vão`, `⏳ Sem resposta`, com contagem; `Editar evento` e `Cancelar evento` (com confirmação na tela);
+- aluno: cartão no início (`1 CONVITE PARA RESPONDER` ou `PRÓXIMO EVENTO`), tela de convites com `✅ Vou` / `❌ Não vou` direto na lista, detalhe do evento com quem vai; pode mudar a resposta até o horário;
+- aviso no celular `📅 Convite: <título>` quando chega convite novo (uma vez por evento); tocar abre o evento;
+- servidor: `GET/POST /api/events`, `GET /api/events/pending`, `GET/PUT /api/events/:id`, `POST /api/events/:id/respond`, `POST /api/events/:id/cancel`;
+- migration `0014_events.sql` (tabelas `events` e `event_invites`).

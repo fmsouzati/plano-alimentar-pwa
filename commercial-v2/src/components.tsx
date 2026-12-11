@@ -64,7 +64,8 @@ export function Shell({ children }: { children: ReactNode; title: string }) {
     links=[
       {href:"/app",label:"Início",icon:"🏠"},
       {href:"/app/trainer",label:"Alunos",icon:"👥"},
-      {href:"/app/messages",label:"Mensagens",icon:"💬",badge:unread}
+      {href:"/app/messages",label:"Mensagens",icon:"💬",badge:unread},
+      {href:"/app/events",label:"Eventos",icon:"📅"}
     ];
   }else if(isAthlete){
     links=[

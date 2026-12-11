@@ -1260,6 +1260,147 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   // REMOTE INTAKE: requests are scoped to the exact active relationship.
+  // EVENTOS (iteração 43) ----------------------------------------------------
+  if (path.startsWith("/api/events")) {
+    const user = await requireUser(env, request);
+    const rest = path.slice("/api/events".length);
+    const isTrainer = user.roles.includes("PERSONAL_TRAINER");
+    const DT = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
+    const short = (first:string,last:string)=>`${first||""}${last?` ${String(last)[0]}.`:""}`.trim();
+
+    const readEventBody = (body:any) => {
+      const title = clean(body?.title);
+      const description = typeof body?.description === "string" ? body.description.replace(/\r\n/g,"\n").trim() : "";
+      const location = clean(body?.location);
+      const startsAt = clean(body?.startsAt);
+      const endsAt = clean(body?.endsAt) || null;
+      if (!title || title.length > 100) return { err: "Informe um título de até 100 caracteres." };
+      if (description.length > 3000) return { err: "A descrição pode ter até 3.000 caracteres." };
+      if (location.length > 200) return { err: "O local pode ter até 200 caracteres." };
+      if (!DT.test(startsAt)) return { err: "Informe a data e o horário do evento." };
+      if (endsAt && (!DT.test(endsAt) || endsAt <= startsAt)) return { err: "O horário de término precisa ser depois do início." };
+      return { title, description, location, startsAt, endsAt };
+    };
+
+    const activeAthleteIds = async () => ((await env.DB.prepare(`
+      SELECT r.athlete_user_id id FROM athlete_trainer_relationships r JOIN users u ON u.id=r.athlete_user_id
+      WHERE r.trainer_user_id=? AND r.status IN ('ACTIVE','TRANSITION') AND u.status='ACTIVE'
+    `).bind(user.id).all<any>()).results||[]).map((x:any)=>x.id as string);
+
+    const invite = async (eventId:string, ids:string[]) => {
+      if (!ids.length) return;
+      await env.DB.batch(ids.map(id=>env.DB.prepare(`INSERT OR IGNORE INTO event_invites(event_id,athlete_user_id) VALUES(?,?)`).bind(eventId,id)));
+    };
+
+    const pickInvitees = async (body:any) => {
+      const allowed = await activeAthleteIds();
+      if (body?.inviteAll) return allowed;
+      const wanted = Array.isArray(body?.athleteIds) ? body.athleteIds.map((x:any)=>clean(x)).filter(Boolean) : [];
+      return Array.from(new Set<string>(wanted)).filter(id=>allowed.includes(id));
+    };
+
+    if (method === "GET" && (rest === "" || rest === "/")) {
+      const organized = isTrainer ? ((await env.DB.prepare(`
+        SELECT e.*,
+          (SELECT COUNT(*) FROM event_invites i WHERE i.event_id=e.id) invited,
+          (SELECT COUNT(*) FROM event_invites i WHERE i.event_id=e.id AND i.status='GOING') going,
+          (SELECT COUNT(*) FROM event_invites i WHERE i.event_id=e.id AND i.status='NOT_GOING') not_going
+        FROM events e WHERE e.trainer_user_id=? AND e.starts_at >= strftime('%Y-%m-%dT%H:%M','now','-60 days')
+        ORDER BY e.starts_at ASC LIMIT 200
+      `).bind(user.id).all<any>()).results||[]) : [];
+      const invited = ((await env.DB.prepare(`
+        SELECT e.*,i.status my_status,COALESCE(tp.display_name,tu.first_name||' '||tu.last_name) trainer_name,
+          (SELECT COUNT(*) FROM event_invites x WHERE x.event_id=e.id AND x.status='GOING') going
+        FROM event_invites i JOIN events e ON e.id=i.event_id
+        JOIN users tu ON tu.id=e.trainer_user_id LEFT JOIN trainer_profiles tp ON tp.user_id=e.trainer_user_id
+        WHERE i.athlete_user_id=? AND e.starts_at >= strftime('%Y-%m-%dT%H:%M','now','-60 days')
+        ORDER BY e.starts_at ASC LIMIT 200
+      `).bind(user.id).all<any>()).results||[]);
+      const map = (e:any) => ({ id:e.id, title:e.title, description:e.description, location:e.location, startsAt:e.starts_at, endsAt:e.ends_at, canceled:!!e.canceled_at, invited:Number(e.invited||0), going:Number(e.going||0), notGoing:Number(e.not_going||0), myStatus:e.my_status||null, trainerName:e.trainer_name||null });
+      return json({ organized: organized.map(map), invited: invited.map(map) });
+    }
+
+    if (method === "GET" && rest === "/pending") {
+      const rows = ((await env.DB.prepare(`
+        SELECT e.id,e.title,e.starts_at,COALESCE(tp.display_name,tu.first_name||' '||tu.last_name) trainer_name
+        FROM event_invites i JOIN events e ON e.id=i.event_id
+        JOIN users tu ON tu.id=e.trainer_user_id LEFT JOIN trainer_profiles tp ON tp.user_id=e.trainer_user_id
+        WHERE i.athlete_user_id=? AND i.status='PENDING' AND e.canceled_at IS NULL AND e.starts_at >= strftime('%Y-%m-%dT%H:%M','now','-1 day')
+          AND EXISTS(SELECT 1 FROM athlete_trainer_relationships r WHERE r.athlete_user_id=i.athlete_user_id AND r.trainer_user_id=e.trainer_user_id AND r.status IN ('ACTIVE','TRANSITION'))
+        ORDER BY e.starts_at ASC LIMIT 20
+      `).bind(user.id).all<any>()).results||[]);
+      return json({ total: rows.length, events: rows.map((e:any)=>({ id:e.id, title:e.title, startsAt:e.starts_at, trainerName:e.trainer_name })) });
+    }
+
+    if (method === "POST" && (rest === "" || rest === "/")) {
+      requireRole(user, "PERSONAL_TRAINER");
+      const body = await readJson<any>(request);
+      const data = readEventBody(body);
+      if ("err" in data) return error(data.err as string, 422);
+      const ids = await pickInvitees(body);
+      if (!ids.length) return error("Escolha pelo menos um aluno para convidar.", 422);
+      const id = uuid();
+      await env.DB.prepare(`INSERT INTO events(id,trainer_user_id,title,description,location,starts_at,ends_at) VALUES(?,?,?,?,?,?,?)`).bind(id,user.id,data.title,data.description,data.location,data.startsAt,data.endsAt).run();
+      await invite(id, ids);
+      return json({ id, invited: ids.length }, 201);
+    }
+
+    const match = rest.match(/^\/([A-Za-z0-9-]{1,64})(\/(respond|cancel))?$/);
+    if (!match) return error("Rota não encontrada.", 404);
+    const eventId = match[1];
+    const action = match[3] || "";
+    const ev = await env.DB.prepare(`
+      SELECT e.*,COALESCE(tp.display_name,tu.first_name||' '||tu.last_name) trainer_name,tp.photo_url trainer_photo
+      FROM events e JOIN users tu ON tu.id=e.trainer_user_id LEFT JOIN trainer_profiles tp ON tp.user_id=e.trainer_user_id
+      WHERE e.id=?
+    `).bind(eventId).first<any>();
+    if (!ev) return error("Evento não encontrado.", 404);
+    const owner = ev.trainer_user_id === user.id;
+    const myInvite = owner ? null : await env.DB.prepare(`SELECT status,responded_at FROM event_invites WHERE event_id=? AND athlete_user_id=?`).bind(eventId,user.id).first<any>();
+    if (!owner && !myInvite) return error("Evento não encontrado.", 404);
+
+    if (method === "GET" && !action) {
+      const invites = ((await env.DB.prepare(`
+        SELECT i.athlete_user_id,i.status,i.responded_at,u.first_name,u.last_name,COALESCE(NULLIF(ap.photo_url,''),u.photo_url) photo
+        FROM event_invites i JOIN users u ON u.id=i.athlete_user_id LEFT JOIN athlete_profiles ap ON ap.user_id=i.athlete_user_id
+        WHERE i.event_id=? ORDER BY u.first_name,u.last_name
+      `).bind(eventId).all<any>()).results||[]);
+      const base = { id:ev.id, title:ev.title, description:ev.description, location:ev.location, startsAt:ev.starts_at, endsAt:ev.ends_at, canceled:!!ev.canceled_at, trainerName:ev.trainer_name, trainerPhoto:ev.trainer_photo||null, isOwner:owner,
+        counts:{ invited:invites.length, going:invites.filter((i:any)=>i.status==="GOING").length, notGoing:invites.filter((i:any)=>i.status==="NOT_GOING").length, pending:invites.filter((i:any)=>i.status==="PENDING").length } };
+      if (owner) return json({ ...base, invites: invites.map((i:any)=>({ athleteUserId:i.athlete_user_id, name:`${i.first_name} ${i.last_name}`.trim(), photo:i.photo||null, status:i.status, respondedAt:i.responded_at })) });
+      return json({ ...base, myStatus: myInvite.status, goingNames: invites.filter((i:any)=>i.status==="GOING").map((i:any)=>short(i.first_name,i.last_name)) });
+    }
+
+    if (method === "POST" && action === "respond") {
+      if (owner) return error("Só o aluno convidado responde.", 403);
+      if (ev.canceled_at) return error("Este evento foi cancelado.", 409);
+      const body = await readJson<any>(request);
+      if (!["GOING","NOT_GOING"].includes(body?.status)) return error("Resposta inválida.", 422);
+      await env.DB.prepare(`UPDATE event_invites SET status=?,responded_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE event_id=? AND athlete_user_id=?`).bind(body.status,eventId,user.id).run();
+      return json({ ok:true, status: body.status });
+    }
+
+    if (!owner) return error("Só o Personal que criou o evento pode alterar.", 403);
+
+    if (method === "POST" && action === "cancel") {
+      await env.DB.prepare(`UPDATE events SET canceled_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND canceled_at IS NULL`).bind(eventId).run();
+      return json({ ok:true });
+    }
+
+    if (method === "PUT" && !action) {
+      if (ev.canceled_at) return error("Este evento foi cancelado.", 409);
+      const body = await readJson<any>(request);
+      const data = readEventBody(body);
+      if ("err" in data) return error(data.err as string, 422);
+      await env.DB.prepare(`UPDATE events SET title=?,description=?,location=?,starts_at=?,ends_at=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?`).bind(data.title,data.description,data.location,data.startsAt,data.endsAt,eventId).run();
+      const ids = await pickInvitees(body);
+      await invite(eventId, ids);
+      return json({ ok:true });
+    }
+
+    return error("Método não permitido.", 405);
+  }
+
   // MENSAGENS (iteração 42) ---------------------------------------------------
   if (path.startsWith("/api/messages")) {
     const user = await requireUser(env, request);

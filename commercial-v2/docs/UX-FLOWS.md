@@ -94,3 +94,9 @@ Personal: Acompanhamento do aluno → 💬 Mensagens
 Selo vermelho no menu Mensagens = mensagens não lidas. Abrir a conversa marca como lida.
 Aviso no celular: "💬 <nome>" com o texto; toque abre a conversa.
 ```
+
+## Eventos (0.40.0)
+```text
+Personal: menu Eventos → ＋ Criar evento → título, data/horário, local, descrição (B, I, • Lista, emojis, Ver como fica) → convidar todos ou escolher → Criar e enviar convites → Lista de presença
+Aluno: aviso "📅 Convite: <título>" ou cartão no Início → ✅ Vou / ❌ Não vou → vê quem vai
+```

@@ -53,3 +53,8 @@ Avisos de solicitação, alimentação e treino são mostrados pelo próprio app
 - só texto: sem foto, áudio ou anexo;
 - sem apagar ou editar mensagem enviada;
 - conversa existe só enquanto o vínculo está ativo; ao encerrar o vínculo, o histórico fica guardado mas não aparece.
+
+## Eventos (iteração 43)
+- sem lembrete automático no dia do evento;
+- sem `Abrir no mapa`, foto ou evento repetido (ex.: todo sábado);
+- aviso de convite só chega com o app aberto ou em segundo plano recente (mesma limitação das mensagens).

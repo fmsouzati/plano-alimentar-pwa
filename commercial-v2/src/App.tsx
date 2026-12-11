@@ -22,6 +22,8 @@ import { startRequestNotificationRuntime, stopRequestNotificationRuntime } from 
 import { useEffect } from "react";
 import { startMessageRuntime, stopMessageRuntime } from "./lib/messages";
 import { MessagesPage } from "./pages/MessagesPage";
+import { EventsPage } from "./pages/EventsPage";
+import { startEventRuntime, stopEventRuntime } from "./lib/events";
 
 export default function App(){
   const path=usePath();
@@ -37,7 +39,9 @@ export default function App(){
       startNutritionNotificationRuntime();
       startTrainingNotificationRuntime();
       startRequestNotificationRuntime();
+      startEventRuntime();
       return()=>{
+        stopEventRuntime();
         stopNutritionNotificationRuntime();
         stopTrainingNotificationRuntime();
         stopRequestNotificationRuntime();
@@ -46,6 +50,7 @@ export default function App(){
     stopNutritionNotificationRuntime();
     stopTrainingNotificationRuntime();
     stopRequestNotificationRuntime();
+    stopEventRuntime();
   },[user?.id]);
 
   if(loading)return <div className="center-screen"><div className="loader"/></div>;
@@ -64,6 +69,7 @@ export default function App(){
   if(path==="/app/guide")return user.roles.includes("ALUNO")?<GuidePage/>:<DashboardPage/>;
   if(path==="/app/hydration")return user.roles.includes("ALUNO")?<HydrationPage/>:<DashboardPage/>;
   if(path==="/app/profile")return <ProfilePage/>;
+  if(path==="/app/events")return user.roles.includes("ALUNO")||user.roles.includes("PERSONAL_TRAINER")?<EventsPage key={window.location.search}/>:<DashboardPage/>;
   if(path==="/app/messages")return user.roles.includes("ALUNO")||user.roles.includes("PERSONAL_TRAINER")?<MessagesPage/>:<DashboardPage/>;
   if(path==="/app/directory")return user.roles.includes("ALUNO")?<DirectoryPage/>:<DashboardPage/>;
   if(path==="/app/intake")return <IntakePage key={window.location.search}/>;

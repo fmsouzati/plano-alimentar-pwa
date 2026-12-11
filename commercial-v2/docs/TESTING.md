@@ -64,3 +64,6 @@ Usar um Personal novo e um aluno novo, em dois aparelhos ou duas janelas anônim
 13. Aluno: no início, `💬 Conversar com <Personal>`; mandar uma mensagem com duas linhas e um emoji.
 14. Personal: selo vermelho no menu `Mensagens`; abrir a lista (aluno em destaque); abrir a conversa e responder; o selo some.
 15. Aluno: com a conversa aberta, a resposta aparece sozinha em até 5 s; com o app em segundo plano, chega o aviso `💬 <nome>` e o toque abre a conversa; a última mensagem enviada mostra `✓ Lida`.
+16. Personal: `Eventos` → `＋ Criar evento`; preencher, usar negrito, lista e um emoji; `Ver como fica`; convidar só o aluno de teste; criar.
+17. Aluno: cartão `1 CONVITE PARA RESPONDER` no início; abrir e tocar `✅ Vou`; conferir `Quem vai`.
+18. Personal: lista de presença mostra o aluno em `✅ Vão`; `Editar evento` (mudar horário); `Cancelar evento` → aluno vê `Evento cancelado`.
