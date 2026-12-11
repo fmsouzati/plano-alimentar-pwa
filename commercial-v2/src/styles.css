@@ -3159,3 +3159,27 @@ section{
 .modality-day-items small{display:block;margin-top:3px;font-size:.58rem;color:var(--muted)}
 .training-calendar-day .today-mini-badge{margin:4px auto 8px!important;display:inline-block!important}
 .modality-day:not(.multi) .modality-day-items{flex-direction:column;align-items:center;gap:0}
+
+/* Iteração 41 — cartão do Personal clicável, Sair no Perfil */
+.compact-followup .relationship.relationship-card-link{width:100%;grid-template-columns:76px minmax(0,1fr) auto;text-align:left;background:none;border:1px solid var(--border);border-radius:16px;padding:12px;cursor:pointer;font:inherit;color:inherit}
+.compact-followup .relationship.relationship-card-link:hover{background:var(--panel)}
+.relationship-card-link .relationship-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.relationship-card-link .relationship-info strong{color:var(--text,#17201f);font-size:1rem}
+.relationship-card-link .relationship-phone{color:var(--accent);font-weight:700}
+.relationship-card-link .relationship-chevron{font-size:1.6rem;color:var(--muted)}
+.logout-card{padding:12px}
+.logout-card .logout-button{width:100%;color:#b42318}
+/* Iteração 41 — rotina */
+.intake-flow .section-title>.btn.intake-edit-btn{flex:0 0 auto;min-width:0;padding:0 18px;min-height:40px;white-space:nowrap}
+.intake-activities-card .intake-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.intake-activities-card .intake-choices .chip-button:nth-child(3){grid-column:1/-1}
+.intake-rest-btn{width:100%;min-height:46px}
+.intake-day-status.rest{color:#3b5bab;font-weight:800}
+.intake-rest-note{margin:0}
+.intake-review-days{display:flex;flex-direction:column;gap:12px}
+.intake-review-day{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--border);border-radius:14px;background:#fff}
+.intake-review-day-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.intake-review-day-actions .btn{min-height:44px;white-space:normal}
+.intake-review-hint{display:flex;flex-direction:column;gap:10px}
+.intake-review-hint p{margin:0}
+.intake-missing-days{display:flex;flex-wrap:wrap;gap:8px}

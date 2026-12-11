@@ -732,7 +732,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       }
 
       payload.relationship = await env.DB.prepare(`
-        SELECT r.*,tp.display_name trainer_name,tp.public_code trainer_code,tp.photo_url trainer_photo
+        SELECT r.*,tp.display_name trainer_name,tp.public_code trainer_code,tp.photo_url trainer_photo,
+          CASE WHEN r.status IN ('ACTIVE','TRANSITION') THEN trainer_user.phone END trainer_phone
         FROM athlete_trainer_relationships r
         JOIN trainer_profiles tp ON tp.user_id=r.trainer_user_id
         JOIN users trainer_user ON trainer_user.id=r.trainer_user_id
@@ -1282,7 +1283,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if(personal?!user.roles.includes('PERSONAL_TRAINER'):!user.roles.includes('ALUNO'))return error('Sem permissão.',403);
     const validText=(x:any,max=2000)=>typeof x==='string'&&x.trim().length>0&&x.length<=max;
     if(!body||typeof body!=="object"||![4,8,12,16].includes(body.durationWeeks)||!Array.isArray(body.days)||body.days.length!==7||!validText(body.equipment)||!validText(body.preferences)||!validText(body.workType))return error('Preencha todos os dados da rotina.',422);
-    if(body.days.some((d:any,i:number)=>!d||d.dayOfWeek!==i+1||!validText(d.availability)||!validText(d.workHours)||!Array.isArray(d.sessions)||d.sessions.length>8||d.sessions.some((s:any)=>!s||!validText(s.modality,80)||!validText(s.sessionType,100)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time))))return error('Revise os sete dias e horários.',422);
+    if(body.days.some((d:any,i:number)=>!d||d.dayOfWeek!==i+1||!validText(d.availability)||!(validText(d.workHours)||(d.trainingStatus==='REST'&&d.workHours===''))||!Array.isArray(d.sessions)||d.sessions.length>8||d.sessions.some((s:any)=>!s||!validText(s.modality,80)||!validText(s.sessionType,100)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time))))return error('Revise os sete dias e horários.',422);
     const response={reportedBy:personal?"PERSONAL_TRAINER":"ALUNO",durationWeeks:body.durationWeeks,equipment:body.equipment,preferences:body.preferences,workType:body.workType,notes:typeof body.notes==='string'?body.notes.slice(0,2000):'',days:body.days.map((d:any)=>({dayOfWeek:d.dayOfWeek,availability:d.availability,workHours:d.workHours,...(['TRAINS','REST','NOT_TRAINING'].includes(d.trainingStatus)?{trainingStatus:d.trainingStatus}:{}),sessions:d.sessions.map((s:any)=>({modality:s.modality,sessionType:s.sessionType,time:s.time}))}))};
     if(personal){
       const athleteId=clean(body.athleteUserId);

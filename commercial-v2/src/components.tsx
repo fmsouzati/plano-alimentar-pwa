@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { navigate } from "./lib/router";
 import { useAuth } from "./lib/auth";
@@ -41,7 +40,7 @@ export function Empty({ title, text, action }: { title: string; text: string; ac
 }
 
 export function Shell({ children }: { children: ReactNode; title: string }) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const isTrainer=!!user?.roles.includes("PERSONAL_TRAINER");
   const isAthlete=!!user?.roles.includes("ALUNO");
   const isAdmin=!!user?.roles.includes("ADMIN_MASTER");
@@ -49,7 +48,6 @@ export function Shell({ children }: { children: ReactNode; title: string }) {
   const {mode,setMode}=useAppMode(isTrainer,isAthlete);
   const path=window.location.pathname;
   const showBack=path!=="/app";
-  const [profileMenuOpen,setProfileMenuOpen]=useState(false);
 
   type NavItem={href:string;label:string;icon:string};
   let links:NavItem[]=[];
@@ -104,21 +102,9 @@ export function Shell({ children }: { children: ReactNode; title: string }) {
           <button className={mode==="athlete"?"active":""} onClick={()=>switchContext("athlete")}>Meu treino</button>
           <button className={mode==="trainer"?"active":""} onClick={()=>switchContext("trainer")}>Meus alunos</button>
         </div>}
-        <div className="profile-menu-wrap">
-          <button className="profile-bubble" onClick={()=>setProfileMenuOpen(value=>!value)} aria-label="Abrir menu do perfil" aria-expanded={profileMenuOpen}>
-            {user?.photoUrl ? <img src={user.photoUrl} alt=""/> : <span>{`${user?.firstName?.[0]||""}${user?.lastName?.[0]||""}`.toUpperCase()}</span>}
-          </button>
-          {profileMenuOpen&&<div className="profile-menu">
-            <button onClick={()=>{setProfileMenuOpen(false);navigate("/app/profile")}}>👤 Perfil</button>
-            <button className="profile-menu-logout" onClick={async()=>{
-              setProfileMenuOpen(false);
-              await logout();
-              window.history.replaceState({},"","/login");
-              navigate("/login");
-            }}>↪ Sair</button>
-          </div>}
-        </div>
-        <button className="text-button" onClick={async () => { await logout(); window.history.replaceState({},"","/login"); navigate("/login"); }}>Sair</button>
+        <button className="profile-bubble" onClick={()=>navigate("/app/profile")} aria-label="Abrir meu perfil">
+          {user?.photoUrl ? <img src={user.photoUrl} alt=""/> : <span>{`${user?.firstName?.[0]||""}${user?.lastName?.[0]||""}`.toUpperCase()}</span>}
+        </button>
       </div>
     </header>
     <main className="page">{children}</main>

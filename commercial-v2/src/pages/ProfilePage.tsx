@@ -4,11 +4,12 @@ import { Button, Card, Field, Pill, Shell } from "../components";
 import { get, post, put } from "../lib/api";
 import { useAppMode } from "../lib/app-mode";
 import { useAuth } from "../lib/auth";
+import { navigate } from "../lib/router";
 
 const MODALITIES=["Musculação","Corrida","HYROX","Futebol","Vôlei","Natação","Ciclismo","Triatlo","Funcional","Calistenia","Lutas","Pilates"];
 
 export function ProfilePage(){
-  const {user,refresh}=useAuth();
+  const {user,refresh,logout}=useAuth();
   const [data,setData]=useState<any>(null);
   const [message,setMessage]=useState("");
   const [deletePassword,setDeletePassword]=useState("");
@@ -227,6 +228,10 @@ export function ProfilePage(){
         <Button type="submit" disabled={securityBusy}>{securityBusy?"Atualizando…":"Confirmar atualização"}</Button>
         {!admin&&<Button type="button" variant="secondary" disabled={securityBusy} onClick={()=>{setPasswordOpen(false);setCurrentPassword("");setNewPassword("");setConfirmPassword("");setErrorMessage("")}}>Cancelar</Button>}
       </form></>}
+    </Card>
+
+    <Card className="logout-card">
+      <Button type="button" variant="secondary" className="logout-button" onClick={async()=>{await logout();window.history.replaceState({},"","/login");navigate("/login")}}>↪ Sair da conta</Button>
     </Card>
 
     {!admin&&<Card className="danger-card account-action-card">

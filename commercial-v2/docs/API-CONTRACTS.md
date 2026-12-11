@@ -74,3 +74,7 @@ Todas as rotas usam mesma origem e sessão por cookie HttpOnly.
 
 ## Iteração 38
 - `PUT /api/plans/:id/content`: corpo `{content}` (mesmo formato do plano, até 60 semanas). Só o profissional com escrita no aluno. Se a versão atual não está `PUBLISHED`, atualiza `content_json` no lugar e retorna `{ok, versionId, versionNumber, status}`; se está `PUBLISHED`, cria versão `UNDER_REVIEW` e aponta `current_version_id` para ela (201).
+
+## Iteração 41
+- `GET /api/dashboard` (aluno): `relationship` ganha `trainer_phone` (só dígitos, como cadastrado; `null` quando o vínculo ainda está `PENDING` ou o Personal não informou telefone).
+- `POST /api/intake/:id/routine` e `POST /api/intake/personal/routine`: um dia com `trainingStatus: "REST"` pode ter `workHours: ""` (dia de descanso).

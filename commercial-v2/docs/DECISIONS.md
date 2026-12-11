@@ -154,3 +154,11 @@ Quando um Personal encerra a conta no mesmo dia:
 - O app usa `aluno` e `Personal` (com P maiúsculo) em todo texto voltado ao usuário. `Atleta` fica só no cadastro (`Sou atleta/aluno`) e em telas administrativas.
 - Textos de desenvolvimento (beta, blocos futuros, workspace) não aparecem para o usuário final.
 - O nome do ciclo é exibido como o Personal escreveu, sem reescrita automática.
+
+## Iteração 41: rotina, início do aluno e contato com o Personal
+
+- Dia de descanso na rotina é um estado próprio do dia (`rest`), salvo na hora, sem exigir disponibilidade nem jornada. É enviado como `trainingStatus: "REST"`, `availability: "Dia de descanso"` e `workHours: ""`; o Worker passa a aceitar `workHours` vazio só nesse caso.
+- `Copiar para os outros dias` é oferecido uma vez por rotina (o rascunho guarda `copied`). Depois disso, cada dia é ajustado individualmente, sem novo convite de cópia.
+- O telefone do Personal só aparece para o aluno com vínculo `ACTIVE`/`TRANSITION` (não aparece em solicitação pendente).
+- Contato entre aluno e Personal acontece dentro do app (iteração 42: chat próprio com histórico e aviso no celular). Não usar WhatsApp nem link `wa.me`: tira o usuário do app. A API oficial do WhatsApp (Meta) serve para empresa falar com cliente, tem custo por conversa e não atende conversa entre dois usuários.
+- Iteração 43 (ideia do Phil): eventos criados pelo Personal, com convite aos alunos e confirmação de presença.

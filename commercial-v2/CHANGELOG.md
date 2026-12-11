@@ -394,3 +394,14 @@ Fechamento da integração Personal ↔ aluno:
 - tela do plano sem treino: sai o formulário de duração/objetivo que não era usado; fica só `Montar treino`; `Criar novo ciclo` virou o botão `Montar novo ciclo` com confirmação;
 - revisão de textos: sem `workspace`, `beta` ou textos internos de desenvolvimento; padronização para `aluno` e `Personal`; textos da rotina mais curtos (`Você treina neste dia?`, `PEDIDO DO SEU PERSONAL`); mensagens do servidor mais claras;
 - documentação: fluxo atual em `UX-FLOWS.md`, roteiro ponta a ponta em `TESTING.md`, lacunas atualizadas em `KNOWN-GAPS.md`.
+
+## 0.38.0 — 2026-12-10
+Ajustes do teste ponta a ponta (rotina, início do aluno e contato com o Personal):
+- rotina: botão `Editar` das informações gerais no padrão dos botões, sem texto vazando; texto de abertura da semana virou uma caixa só, mais curta;
+- rotina: `Atividades` virou `Treinos do dia`, sem a pergunta; as três opções ficam organizadas (duas em cima, `Não estou treinando atualmente / vou começar agora` embaixo, largura inteira);
+- rotina: novo botão `😴 Dia de descanso` em qualquer dia; limpa o que foi copiado, salva na hora e mostra o status `😴 Descanso`; `Preencher este dia` desfaz;
+- rotina: o aviso `Revise o fim de semana` tem `Abrir sábado/domingo` (abre e rola até o dia) e `Dia de descanso` direto;
+- rotina: `Copiar para os outros dias` aparece uma vez só (acaba o vai e volta de copiar e revisar); quando falta algum dia, a tela diz quais são e dá um botão para abrir cada um; o botão final virou `Revisar a rotina`, sem número;
+- início do aluno: depois de enviar avaliação e rotina, o cartão diz que o próximo ciclo de treino está sendo preparado e normalmente fica pronto em menos de 24 horas;
+- ícone do perfil (iniciais) abre direto a tela `Perfil`; sai o menu `Perfil/Sair`; `↪ Sair da conta` fica dentro do Perfil;
+- cartão do Personal no início do aluno: o cartão inteiro abre o perfil do Personal e mostra o telefone dele (só com vínculo ativo).

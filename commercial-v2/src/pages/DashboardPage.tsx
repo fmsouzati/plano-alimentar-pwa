@@ -187,7 +187,7 @@ function AthleteHome({data,firstName}:{data:any;firstName:string}){
             {data.relationship?.status==="PENDING"
               ? <><h2>Aguardando {data.relationship.trainer_name||"o Personal"} aceitar</h2><p className="muted">Assim que o Personal aceitar o acompanhamento, ele poderá pedir sua avaliação e rotina para montar a prescrição do seu próximo treino.</p></>
               : data.relationship
-              ? <><h2>Aguardando a prescrição do seu próximo treino</h2><p className="muted">{data.relationship.trainer_name||"Seu Personal"} está preparando a prescrição do seu próximo treino. Se ele precisar da sua avaliação ou rotina, o pedido aparece aqui.</p></>
+              ? <><h2>Seu próximo ciclo de treino está sendo preparado</h2><p className="muted">{data.relationship.trainer_name||"Seu Personal"} está montando o seu próximo ciclo de treino. Normalmente fica pronto em menos de 24 horas, e você recebe um aviso aqui quando estiver liberado.</p></>
               : <><h2>Escolha seu Personal</h2><p className="muted">Escolha um Personal para receber a prescrição do seu treino.</p><Button onClick={()=>navigate("/app/directory")}>Encontrar Personal</Button></>}
           </Card>}
 
@@ -195,13 +195,15 @@ function AthleteHome({data,firstName}:{data:any;firstName:string}){
     <Card className="section-gap compact-followup">
       <div className="section-title"><h2>Personal Trainer</h2></div>
       {data.relationship
-        ? <div className="relationship">
-            <div>
+        ? <button type="button" className="relationship relationship-card-link" aria-label={`Ver perfil de ${data.relationship.trainer_name}`} onClick={()=>navigate(`/app/directory?trainer=${encodeURIComponent(data.relationship.trainer_user_id)}`)}>
+            <span className="linked-trainer-avatar" aria-hidden="true">{data.relationship.trainer_photo?<img src={data.relationship.trainer_photo} alt=""/>:String(data.relationship.trainer_name||"PT").split(/\s+/).slice(0,2).map((n:string)=>n[0]).join("").toUpperCase()}</span>
+            <span className="relationship-info">
               <strong>{data.relationship.trainer_name}</strong>
               <small>{data.relationship.status==="PENDING"?"Solicitação aguardando análise":"Personal responsável"}</small>
-            </div>
-            <button type="button" className="linked-trainer-avatar" aria-label={`Ver perfil de ${data.relationship.trainer_name}`} onClick={()=>navigate(`/app/directory?trainer=${encodeURIComponent(data.relationship.trainer_user_id)}`)}>{data.relationship.trainer_photo?<img src={data.relationship.trainer_photo} alt=""/>:String(data.relationship.trainer_name||"PT").split(/\s+/).slice(0,2).map((n:string)=>n[0]).join("").toUpperCase()}</button>
-          </div>
+              {data.relationship.status!=="PENDING"&&data.relationship.trainer_phone&&<small className="relationship-phone">📞 {formatPhone(data.relationship.trainer_phone)}</small>}
+            </span>
+            <span className="relationship-chevron" aria-hidden="true">›</span>
+          </button>
         : <Empty title="Sem Personal vinculado" text="Conecte-se a um profissional para receber novas avaliações e prescrições." action={<Button onClick={()=>navigate("/app/directory")}>Encontrar Personal</Button>}/>} 
     </Card>
   </div>;
@@ -292,3 +294,11 @@ function shortSession(session:any){
 function Shortcut({icon,tone,title,text,onClick}:{icon:string;tone:string;title:string;text:string;onClick:()=>void}){return <button className={`athlete-shortcut ${tone}`} onClick={onClick}><span className="shortcut-icon">{icon}</span><strong>{title}</strong><small>{text}</small></button>;}
 function Task({done,title,text,action}:{done:boolean;title:string;text:string;action:()=>void}){return <div className="task-row"><div className={`task-icon ${done?"done":""}`}>{done?"✓":"○"}</div><div className="grow"><strong>{title}</strong><small>{text}</small></div><Button variant="secondary" onClick={action}>{done?"Ver":"Preencher"}</Button></div>;}
 function Metric({value,label}:{value:number;label:string}){return <div className="metric-card"><strong>{value}</strong><span>{label}</span></div>;}
+
+function formatPhone(raw:string){
+  let d=String(raw||"").replace(/\D/g,"");
+  if(d.length>11&&d.startsWith("55"))d=d.slice(2);
+  if(d.length===11)return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+  if(d.length===10)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
+  return raw;
+}
