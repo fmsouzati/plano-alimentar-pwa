@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button, Empty, Shell } from "../components";
 import { get, post } from "../lib/api";
 import { useAppMode } from "../lib/app-mode";
@@ -186,10 +187,10 @@ function ConversationView({relationshipId}:{relationshipId:string}){
         })}
       </div>
       {error&&<div role="alert" className="error-box">{error}</div>}
-      <form className="msg-composer" onSubmit={e=>{e.preventDefault();void send()}}>
+      {createPortal(<form className="msg-composer" onSubmit={e=>{e.preventDefault();void send()}}>
         <textarea ref={inputRef} rows={1} maxLength={2000} value={text} placeholder="Escreva uma mensagem" aria-label="Mensagem" onChange={e=>{setText(e.target.value);const el=e.target;el.style.height="auto";el.style.height=`${Math.min(el.scrollHeight,140)}px`}} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&window.matchMedia("(pointer:fine)").matches){e.preventDefault();void send()}}}/>
         <button type="submit" className="msg-send" disabled={!text.trim()||sending} aria-label="Enviar mensagem">➤</button>
-      </form>
+      </form>,document.body)}
     </>}
   </div></Shell>;
 }

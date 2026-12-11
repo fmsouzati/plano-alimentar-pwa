@@ -231,10 +231,10 @@ function TrainerHome({data,firstName}:{data:any;firstName:string}){
     </section>
 
     <div className="trainer-home-shortcuts professional-shortcuts">
-      <Shortcut icon="👥" tone="students" title="Meus alunos" text={`${active.length} ativo${active.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer")}/>
-      <Shortcut icon="📨" tone="assessment" title="Solicitações" text={`${pending.length} pendente${pending.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer?action=requests")}/>
-      <Shortcut icon="📅" tone="students" title="Eventos" text="Criar e ver presença" onClick={()=>navigate("/app/events")}/>
-      <Shortcut icon="💬" tone="assessment" title="Mensagens" text={unread?`${unread} nova${unread===1?"":"s"}`:"Conversas com alunos"} badge={unread} onClick={()=>navigate("/app/messages")}/>
+      <Shortcut icon="👥" tone="food" title="Meus alunos" text={`${active.length} ativo${active.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer")}/>
+      <Shortcut icon="📨" tone="guide" title="Solicitações" text={`${pending.length} pendente${pending.length===1?"":"s"}`} onClick={()=>navigate("/app/trainer?action=requests")}/>
+      <Shortcut icon="📅" tone="progress" title="Eventos" text="Criar e ver presença" onClick={()=>navigate("/app/events")}/>
+      <Shortcut icon="💬" tone="messages" title="Mensagens" text={unread?`${unread} nova${unread===1?"":"s"}`:"Conversas com alunos"} badge={unread} onClick={()=>navigate("/app/messages")}/>
     </div>
 
     <Card>
@@ -259,7 +259,7 @@ function AthleteShortcuts({cycle}:{cycle:any}){
   return <div className="athlete-shortcuts section-gap">
     <Shortcut icon="🍽️" tone="food" title="Plano Alimentar" text="Refeições e macros" onClick={()=>navigate("/app/nutrition")}/>
     <Shortcut icon="🏋️" tone="training" title="Treinos" text="Ficha e sessões da semana" onClick={()=>navigate(`/app/plan?week=${cycle?.currentWeek||1}`)}/>
-    <Shortcut icon="💬" tone="progress" title="Mensagens" text={unread?`${unread} nova${unread===1?"":"s"} do seu Personal`:"Fale com o seu Personal"} badge={unread} onClick={()=>navigate("/app/messages")}/>
+    <Shortcut icon="💬" tone="messages" title="Mensagens" text={unread?`${unread} nova${unread===1?"":"s"} do seu Personal`:"Fale com o seu Personal"} badge={unread} onClick={()=>navigate("/app/messages")}/>
     <Shortcut icon="📈" tone="progress" title="Evolução" text="Histórico e medidas" onClick={()=>navigate("/app/evolution")}/>
     <Shortcut icon="🌿" tone="guide" title="Guia Flexível 80/20" text="Substituições práticas" onClick={()=>navigate("/app/guide")}/>
     <Shortcut icon="📅" tone="training" title="Eventos" text="Convites do seu Personal" onClick={()=>navigate("/app/events")}/>

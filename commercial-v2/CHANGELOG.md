@@ -436,3 +436,7 @@ Ajustes da validação de mensagens e eventos:
 - `Mensagens` saiu do menu de baixo: aluno tem o atalho no início (Plano Alimentar, Treinos, Mensagens, Evolução, Guia 80/20, Eventos), Personal tem o atalho ao lado de Eventos; os dois mostram o número de mensagens novas;
 - Perfil: `Sair da conta` antes de `Segurança`;
 - eventos: data, início e término não se sobrepõem mais; saiu a lista de emojis (o teclado do celular já tem); formatação com negrito, itálico, sublinhado (`__texto__`) e lista; `Convidar todos os alunos` e a lista de alunos com caixa de marcar no tamanho certo.
+
+## 0.41.1 — 2026-12-11
+- corrige: no iPhone a caixa de escrever da conversa sumia (ficava presa dentro da área com rolagem); agora fica sempre visível no rodapé da tela;
+- início do Personal com as mesmas cores do início do aluno: Meus alunos (verde), Solicitações (amarelo), Eventos (lilás), Mensagens (azul); Mensagens também azul no início do aluno.

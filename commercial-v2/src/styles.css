@@ -3332,3 +3332,5 @@ section{
 .event-invite-name small{display:block}
 .rich-toolbar button:disabled{opacity:.45}
 .msg-conversation{padding-bottom:env(safe-area-inset-bottom);min-height:0}
+/* Iteração 44 — cor de Mensagens nos atalhos (aluno e Personal) */
+.athlete-shortcut.messages{background:#eff6ff;border-color:#bfdbfe}.athlete-shortcut.messages .shortcut-icon{background:#dbeafe}
