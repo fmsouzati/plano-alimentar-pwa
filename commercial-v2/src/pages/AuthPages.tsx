@@ -5,6 +5,9 @@ import { post } from "../lib/api";
 import { navigate } from "../lib/router";
 import { useAuth } from "../lib/auth";
 import { promptInstallApp } from "../lib/pwa-install";
+import { PASSWORD_HINT, passwordProblem } from "../lib/password";
+import { HEALTH_NOTICE } from "../lib/legal";
+import { LegalLinks } from "./PrivacyPages";
 
 function EyeIcon({open}:{open:boolean}){
   return open
@@ -106,6 +109,7 @@ export function LoginPage() {
         </div>
 
         <AuthFooter setMessage={setMessage}/>
+        <div className="auth-legal-footer"><LegalLinks/></div>
   </AuthLayout>;
 }
 
@@ -149,6 +153,7 @@ export function RegisterPage() {
   const [message, setMessage] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [acceptLegal, setAcceptLegal] = useState(false);
   const update=(key:string,value:string)=>setForm(v=>({...v,[key]:value}));
   const phoneDigits=form.phone.replace(/\D/g,"");
   const passwordsTyped=form.password.length>0&&form.confirmPassword.length>0;
@@ -168,14 +173,15 @@ export function RegisterPage() {
     const normalizedBirthDate=birthDateToIso(form.birthDate);
     if(normalizedBirthDate===null){setMessage("Informe a data de nascimento no formato DD/MM/AAAA.");return}
     if(phoneDigits.length<10){setMessage("Informe o telefone com DDD. Ex.: (31) 99999-9999.");return}
-    if(form.password.length<8){setMessage("A senha precisa ter pelo menos 8 caracteres.");return}
+    const weak=passwordProblem(form.password);if(weak){setMessage(weak);return}
     if(!passwordsMatch){setMessage("As duas senhas não estão iguais. Digite novamente.");return}
+    if(!acceptLegal){setMessage("Para criar a conta, leia e aceite os Termos de Uso e a Política de Privacidade.");return}
     if(busy)return;
     setBusy(true);
     try {
       setMessage("");
       const {confirmPassword:_confirm,...data}=form;
-      await post("/api/auth/register", { ...data, phone: phoneDigits, birthDate: normalizedBirthDate, role });
+      await post("/api/auth/register", { ...data, phone: phoneDigits, birthDate: normalizedBirthDate, role, acceptLegal });
       await refresh();
       navigate("/app");
     } catch (err) { setMessage((err as Error).message); } finally { setBusy(false); }
@@ -213,10 +219,15 @@ export function RegisterPage() {
         </div>
         <Field label="UF"><input value={form.state} onChange={e=>update("state",e.target.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,2))} maxLength={2} placeholder="UF" autoComplete="address-level1" /></Field>
         <div className="register-password-block">
-          <Field label="Crie sua senha"><PasswordInput value={form.password} onChange={v=>update("password",v)} placeholder="Mínimo de 8 caracteres" autoComplete="new-password" show={showPasswords} onToggle={()=>setShowPasswords(v=>!v)}/></Field>
+          <Field label="Crie sua senha"><PasswordInput value={form.password} onChange={v=>update("password",v)} placeholder={PASSWORD_HINT} autoComplete="new-password" show={showPasswords} onToggle={()=>setShowPasswords(v=>!v)}/></Field>
           <Field label="Confirme a senha"><PasswordInput value={form.confirmPassword} onChange={v=>update("confirmPassword",v)} placeholder="Digite a mesma senha" autoComplete="new-password" show={showPasswords} onToggle={()=>setShowPasswords(v=>!v)}/></Field>
           {passwordsTyped&&<div className={`password-match ${passwordsMatch?"ok":"bad"}`} role="status">{passwordsMatch?"✓ As senhas são iguais":"As senhas ainda não são iguais"}</div>}
         </div>
+        <p className="health-notice">{HEALTH_NOTICE}</p>
+        <label className="consent-check">
+          <input type="checkbox" checked={acceptLegal} onChange={e=>setAcceptLegal(e.target.checked)}/>
+          <span>Li e aceito os <LegalLinks/>.</span>
+        </label>
         {message && <div className={authMessageClass(message)}>{message}</div>}
         <Button type="submit" className="register-submit" disabled={busy}>{busy?"Criando conta…":"Criar conta"}</Button>
       </form>}
@@ -265,7 +276,7 @@ export function ResetPasswordPage(){
 
   async function submit(e:FormEvent){
     e.preventDefault();
-    if(password.length<10){setMessage("A nova senha deve ter pelo menos 10 caracteres.");return}
+    const weak=passwordProblem(password);if(weak){setMessage(weak);return}
     if(password!==confirm){setMessage("A confirmação da senha não confere.");return}
     try{
       setMessage("");
@@ -279,7 +290,7 @@ export function ResetPasswordPage(){
       <div className="eyebrow">NOVA SENHA</div>
       <h1>Redefina sua senha</h1>
       {!token?<div className="error-box">Este link de recuperação não contém um token válido.</div>:<form className="stack login-form" onSubmit={submit}>
-        <Field label="Nova senha"><PasswordInput value={password} onChange={setPassword} placeholder="Mínimo de 10 caracteres" autoComplete="new-password"/></Field>
+        <Field label="Nova senha"><PasswordInput value={password} onChange={setPassword} placeholder={PASSWORD_HINT} autoComplete="new-password"/></Field>
         <Field label="Confirmar nova senha"><PasswordInput value={confirm} onChange={setConfirm} placeholder="Repita a nova senha" autoComplete="new-password"/></Field>
         {message&&<div className={done?"success-box":"error-box"}>{message}</div>}
         {!done&&<Button type="submit">Salvar nova senha</Button>}

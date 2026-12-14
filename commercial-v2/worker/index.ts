@@ -1,6 +1,14 @@
 import type { Env, Role, SessionUser } from "./types";
-import { json, error, readJson, assertSameOrigin } from "./http";
-import { createSession, currentUser, destroySession, hashPassword, requireRole, requireUser, verifyPassword } from "./auth";
+import { json, error, readJson } from "./http";
+import { createSession, currentUser, destroyAllSessions, destroySession, hashPassword, requireRole, requireUser, verifyPassword } from "./auth";
+import {
+  HttpError, LIMITS, assertLoginNotLocked, assertSameOriginStrict, clientIp, enforceRateLimit,
+  maybeCleanupRateLimits, passwordProblem, registerLoginFailure, safePhotoUrl, timingSafeEqualText, withSecurityHeaders,
+} from "./security";
+import {
+  CONSENT_TYPES, LEGAL_VERSIONS, consentState, deleteUserData, exportUserData, hasHealthConsent,
+  legalPending, recordConsent, revokeConsent, type ConsentType,
+} from "./privacy";
 import { estimateBodyComposition } from "./body-composition";
 import { interpretRoutine } from "./ai/provider";
 import { transcribeAudio } from "./ai/transcription";
@@ -107,8 +115,14 @@ async function getRoles(env: Env, userId: string) {
   return result.results.map((x) => x.role);
 }
 
+// Acesso do Admin Master a dados de outra pessoa fica registrado (quem, quando, de quem).
+async function auditAdminAccess(env: Env, actor: SessionUser, athleteUserId: string, kind: string) {
+  await addAudit(env, actor.id, "ADMIN_ATHLETE_DATA_ACCESS", "User", athleteUserId, { kind });
+}
+
 async function canAccessAthlete(env: Env, actor: SessionUser, athleteUserId: string) {
-  if (actor.id === athleteUserId || actor.roles.includes("ADMIN_MASTER")) return true;
+  if (actor.id === athleteUserId) return true;
+  if (actor.roles.includes("ADMIN_MASTER")) { await auditAdminAccess(env, actor, athleteUserId, "access"); return true; }
   if (!actor.roles.includes("PERSONAL_TRAINER")) return false;
   const rel = await env.DB.prepare(`
     SELECT id FROM athlete_trainer_relationships
@@ -119,6 +133,7 @@ async function canAccessAthlete(env: Env, actor: SessionUser, athleteUserId: str
 }
 
 async function canProfessionallyWriteAthlete(env: Env, actor: SessionUser, athleteUserId: string) {
+  if (actor.roles.includes("ADMIN_MASTER") && actor.id !== athleteUserId) { await auditAdminAccess(env, actor, athleteUserId, "write"); return true; }
   if (actor.roles.includes("ADMIN_MASTER")) return true;
   if (actor.id === athleteUserId) return false;
   if (!actor.roles.includes("PERSONAL_TRAINER")) return false;
@@ -131,7 +146,8 @@ async function canProfessionallyWriteAthlete(env: Env, actor: SessionUser, athle
 }
 
 async function canReadAthlete(env: Env, actor: SessionUser, athleteUserId: string) {
-  if (actor.id === athleteUserId || actor.roles.includes("ADMIN_MASTER")) return true;
+  if (actor.id === athleteUserId) return true;
+  if (actor.roles.includes("ADMIN_MASTER")) { await auditAdminAccess(env, actor, athleteUserId, "read"); return true; }
   if (!actor.roles.includes("PERSONAL_TRAINER")) return false;
   const rel = await env.DB.prepare(`
     SELECT id FROM athlete_trainer_relationships
@@ -266,10 +282,16 @@ async function getLatestRoutine(env: Env, athleteUserId: string) {
 }
 
 async function route(request: Request, env: Env): Promise<Response> {
-  assertSameOrigin(request);
+  assertSameOriginStrict(request);
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
+  const ip = clientIp(request);
+
+  // Gravações em excesso vindas do mesmo endereço (abuso ou robô).
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    await enforceRateLimit(env, LIMITS.writesPerIp(ip));
+  }
 
   if (method === "GET" && path === "/api/health") {
     return json({ ok: true, env: env.APP_ENV, at: nowIso() });
@@ -283,10 +305,15 @@ async function route(request: Request, env: Env): Promise<Response> {
     const email = normalizeEmail(body.email);
     const password = clean(body.password);
     const role = body.role as Role;
+    await enforceRateLimit(env, LIMITS.registerPerIp(ip), "Muitos cadastros feitos desta rede. Aguarde um pouco e tente de novo.");
 
-    if (!firstName || !lastName || !email.includes("@") || password.length < 8) {
-      return error("Preencha nome, sobrenome, e-mail válido e senha com pelo menos 8 caracteres.", 422);
+    if (!firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
+      return error("Preencha nome, sobrenome e um e-mail válido.", 422);
     }
+    if (firstName.length > 80 || lastName.length > 80) return error("Nome e sobrenome podem ter até 80 caracteres.", 422);
+    const registerPasswordProblem = passwordProblem(password);
+    if (registerPasswordProblem) return error(registerPasswordProblem, 422);
+    if (body.acceptLegal !== true) return error("Para criar a conta, leia e aceite os Termos de Uso e a Política de Privacidade.", 422);
     if (!["ALUNO", "PERSONAL_TRAINER"].includes(role)) return error("Papel inválido.", 422);
     const phone = String(body.phone ?? "").replace(/\D/g, "");
     if (phone && (phone.length < 10 || phone.length > 13)) return error("Informe um telefone válido com DDD.", 422);
@@ -328,7 +355,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
 
     await env.DB.batch(statements);
-    await addAudit(env, userId, "USER_REGISTERED", "User", userId, { role });
+    await recordConsent(env, userId, "TERMS", "REGISTER");
+    await recordConsent(env, userId, "PRIVACY", "REGISTER");
+    await addAudit(env, userId, "USER_REGISTERED", "User", userId, { role, terms: LEGAL_VERSIONS.TERMS, privacy: LEGAL_VERSIONS.PRIVACY });
     const cookie = await createSession(env, request, userId);
 
     return json({
@@ -346,15 +375,25 @@ async function route(request: Request, env: Env): Promise<Response> {
     const body = await readJson<any>(request);
     const email = normalizeEmail(body.email);
     const password = clean(body.password);
+    await enforceRateLimit(env, LIMITS.loginPerIp(ip));
+    await assertLoginNotLocked(env, email);
 
     const row = await env.DB.prepare(`
       SELECT id,email,password_hash,password_salt,first_name,last_name,status
       FROM users WHERE email=?
     `).bind(email).first<any>();
 
-    if (!row || row.status !== "ACTIVE" || !(await verifyPassword(password, row.password_salt, row.password_hash))) {
+    // Sem conta: calcula um hash do mesmo jeito, para o tempo de resposta não revelar se o e-mail existe.
+    const passwordOk = row
+      ? await verifyPassword(password, row.password_salt, row.password_hash)
+      : (await hashPassword(password || "x"), false);
+
+    if (!row || row.status !== "ACTIVE" || !passwordOk) {
+      await registerLoginFailure(env, email);
+      await addAudit(env, row?.id || null, "LOGIN_FAILED", "User", row?.id || null, { reason: row ? (passwordOk ? "inactive" : "password") : "unknown_email" });
       return error("E-mail ou senha inválidos.", 401);
     }
+    await addAudit(env, row.id, "LOGIN_SUCCEEDED", "User", row.id);
 
     const cookie = await createSession(env, request, row.id);
     return json({
@@ -371,8 +410,10 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (method === "POST" && path === "/api/auth/password-reset/request") {
     const body = await readJson<any>(request);
     const email = normalizeEmail(body.email);
+    await enforceRateLimit(env, LIMITS.resetRequestPerIp(ip));
 
     if (email.includes("@")) {
+      await enforceRateLimit(env, LIMITS.resetRequestPerEmail(email), "Já recebemos pedidos para este e-mail. Aguarde um pouco antes de pedir de novo.");
       const user = await env.DB.prepare(`
         SELECT id FROM users WHERE email=? AND status='ACTIVE'
       `).bind(email).first<any>();
@@ -403,8 +444,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     const token = clean(body.token);
     const newPassword = clean(body.newPassword);
 
+    await enforceRateLimit(env, LIMITS.resetConfirmPerIp(ip));
     if (!token) return error("Link de recuperação inválido.", 422);
-    if (newPassword.length < 10) return error("A nova senha deve ter pelo menos 10 caracteres.", 422);
+    const resetPasswordProblem = passwordProblem(newPassword);
+    if (resetPasswordProblem) return error(resetPasswordProblem, 422);
 
     const tokenHash = await hashOpaqueToken(token);
     const reset = await env.DB.prepare(`
@@ -450,13 +493,58 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ ok: true }, 200, { "set-cookie": cookie });
   }
 
+  if (method === "POST" && path === "/api/auth/logout-all") {
+    const user = await requireUser(env, request);
+    const cookie = await destroyAllSessions(env, request, user.id);
+    await addAudit(env, user.id, "LOGOUT_ALL_DEVICES", "User", user.id);
+    return json({ ok: true }, 200, { "set-cookie": cookie });
+  }
+
   if (method === "GET" && path === "/api/auth/me") {
-    return json({ user: await currentUser(env, request) });
+    const me = await currentUser(env, request);
+    if (!me) return json({ user: null });
+    return json({ user: { ...me, legalPending: await legalPending(env, me.id) } });
+  }
+
+  // PRIVACIDADE (iteração 46) ------------------------------------------------
+  if (method === "GET" && path === "/api/privacy") {
+    const user = await requireUser(env, request);
+    return json({ versions: LEGAL_VERSIONS, consents: await consentState(env, user.id) });
+  }
+
+  if (method === "POST" && path === "/api/privacy/consents") {
+    const user = await requireUser(env, request);
+    const body = await readJson<any>(request);
+    const types: ConsentType[] = (Array.isArray(body.types) ? body.types : [body.type]).filter((t: any) => CONSENT_TYPES.includes(t));
+    if (!types.length) return error("Tipo de autorização inválido.", 422);
+    if (body.accepted === false) {
+      if (types.some((t) => t !== "HEALTH_DATA")) return error("Para deixar de aceitar os Termos ou a Política, exclua a conta em Perfil > Conta e privacidade.", 422);
+      await revokeConsent(env, user.id, "HEALTH_DATA");
+      await addAudit(env, user.id, "CONSENT_REVOKED", "User", user.id, { type: "HEALTH_DATA" });
+      return json({ ok: true, consents: await consentState(env, user.id) });
+    }
+    if (body.accepted !== true) return error("Confirme a autorização.", 422);
+    for (const type of types) {
+      await revokeConsent(env, user.id, type);
+      await recordConsent(env, user.id, type, "APP");
+    }
+    await addAudit(env, user.id, "CONSENT_ACCEPTED", "User", user.id, { types, versions: types.map((t) => LEGAL_VERSIONS[t]) });
+    return json({ ok: true, consents: await consentState(env, user.id) });
+  }
+
+  if (method === "GET" && path === "/api/account/export") {
+    const user = await requireUser(env, request);
+    await enforceRateLimit(env, { bucket: `export:${user.id}`, limit: 5, windowSeconds: 60 * 60 }, "Você já baixou seus dados algumas vezes agora. Aguarde um pouco e tente de novo.");
+    const data = await exportUserData(env, user.id);
+    await addAudit(env, user.id, "DATA_EXPORTED", "User", user.id);
+    return json(data, 200, { "content-disposition": `attachment; filename="duke-personal-meus-dados-${localDateInTimeZone()}.json"` });
   }
 
   if (method === "POST" && path === "/api/admin/bootstrap/create-account") {
+    await enforceRateLimit(env, LIMITS.bootstrapPerIp(ip));
     if (!env.BOOTSTRAP_ADMIN_SECRET) return error("BOOTSTRAP_ADMIN_SECRET não configurada.", 503);
-    if (request.headers.get("x-bootstrap-secret") !== env.BOOTSTRAP_ADMIN_SECRET) {
+    if (!timingSafeEqualText(request.headers.get("x-bootstrap-secret") || "", env.BOOTSTRAP_ADMIN_SECRET)) {
+      await addAudit(env, null, "ADMIN_BOOTSTRAP_DENIED", "System", null, {});
       return error("Segredo inválido.", 403);
     }
 
@@ -466,8 +554,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     const email = normalizeEmail(body.email);
     const password = clean(body.password);
 
-    if (!email.includes("@") || password.length < 10) {
-      return error("Informe um e-mail válido e uma senha com pelo menos 10 caracteres.", 422);
+    if (!email.includes("@") || passwordProblem(password)) {
+      return error("Informe um e-mail válido e uma senha com pelo menos 10 caracteres, com letras e números.", 422);
     }
 
     const exists = await env.DB.prepare(`SELECT id FROM users WHERE email=?`).bind(email).first();
@@ -874,9 +962,12 @@ async function route(request: Request, env: Env): Promise<Response> {
     const body = await readJson<any>(request);
     const firstName = clean(body.firstName);
     const lastName = clean(body.lastName);
-    const photoUrl = clean(body.photoUrl) || null;
+    const photo = safePhotoUrl(body.photoUrl);
+    if (!photo.ok) return error("Foto inválida. Escolha uma imagem novamente.", 422);
+    const photoUrl = photo.value;
 
     if (!firstName || !lastName) return error("Informe nome e sobrenome.", 422);
+    if (firstName.length > 80 || lastName.length > 80) return error("Nome e sobrenome podem ter até 80 caracteres.", 422);
 
     await env.DB.prepare(`
       UPDATE users
@@ -893,8 +984,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     const body = await readJson<any>(request);
     const currentPassword = clean(body.currentPassword);
     const newPassword = clean(body.newPassword);
+    await enforceRateLimit(env, LIMITS.passwordCheckPerUser(user.id));
 
-    if (newPassword.length < 10) return error("A nova senha deve ter pelo menos 10 caracteres.", 422);
+    const newPasswordProblem = passwordProblem(newPassword);
+    if (newPasswordProblem) return error(newPasswordProblem, 422);
     if (currentPassword === newPassword) return error("Escolha uma senha diferente da atual.", 422);
 
     const row = await env.DB.prepare(`
@@ -938,7 +1031,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     const body = await readJson<any>(request);
 
     const photoProvided = typeof body.photoUrl === "string" ? 1 : 0;
-    const athletePhotoUrl = clean(body.photoUrl) || null;
+    const athletePhoto = safePhotoUrl(body.photoUrl);
+    if (!athletePhoto.ok) return error("Foto inválida. Escolha uma imagem novamente.", 422);
+    const athletePhotoUrl = athletePhoto.value;
 
     await env.DB.batch([
       env.DB.prepare(`
@@ -986,7 +1081,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     const city = clean(body.city) || null;
     const state = clean(body.state) || null;
     const photoProvided = typeof body.photoUrl === "string" ? 1 : 0;
-    const photoUrl = clean(body.photoUrl) || null;
+    const trainerPhoto = safePhotoUrl(body.photoUrl);
+    if (!trainerPhoto.ok) return error("Foto inválida. Escolha uma imagem novamente.", 422);
+    const photoUrl = trainerPhoto.value;
 
     await env.DB.batch([
       env.DB.prepare(`
@@ -1566,6 +1663,14 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!intake && !(await canProfessionallyWriteAthlete(env, user, athleteUserId))) {
       return error("Só o Personal responsável por este aluno pode registrar a avaliação.", 403);
     }
+    if (!(await hasHealthConsent(env, athleteUserId))) {
+      return error(
+        athleteUserId === user.id
+          ? "Para enviar a avaliação, autorize antes o uso dos seus dados de saúde."
+          : "O aluno ainda não autorizou o uso dos dados de saúde. Peça para ele abrir o app e autorizar (Perfil > Privacidade) antes de registrar a avaliação.",
+        409
+      );
+    }
 
     const existing=assessmentMatch?await env.DB.prepare("SELECT * FROM assessments WHERE id=? AND athlete_user_id=? AND record_status='ACTIVE' AND assessment_scope='FULL' AND source='PLATFORM'").bind(assessmentMatch[1],athleteUserId).first<any>():null;
     if(assessmentMatch&&!existing)return error("Avaliação indisponível.",404);
@@ -1671,6 +1776,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     const user = await requireUser(env, request);
     const athleteUserId = url.searchParams.get("athleteUserId") || user.id;
     if (!(await canReadAthlete(env, user, athleteUserId))) return error("Sem permissão.", 403);
+    // Sem autorização de dados de saúde, só o próprio aluno vê a avaliação.
+    if (athleteUserId !== user.id && !(await hasHealthConsent(env, athleteUserId))) {
+      return json({ assessments: [], healthConsent: false });
+    }
 
     const result = await env.DB.prepare(`
       SELECT * FROM assessments
@@ -1691,15 +1800,16 @@ async function route(request: Request, env: Env): Promise<Response> {
     const user = await requireUser(env, request);
     const athleteUserId = url.searchParams.get("athleteUserId") || user.id;
     if (!(await canReadAthlete(env, user, athleteUserId))) return error("Sem permissão.", 403);
+    const healthVisible = athleteUserId === user.id || await hasHealthConsent(env, athleteUserId);
 
-    const assessments = await env.DB.prepare(`
+    const assessments = healthVisible ? await env.DB.prepare(`
       SELECT id,assessment_type,assessment_date,assessment_scope,source,
              weight_kg,body_fat_pct,estimated_body_fat_kg,
              estimated_fat_free_mass_kg,body_fat_goal_pct
       FROM assessments
       WHERE athlete_user_id=? AND record_status='ACTIVE'
       ORDER BY assessment_date,created_at
-    `).bind(athleteUserId).all();
+    `).bind(athleteUserId).all() : { results: [] };
 
     const events = await env.DB.prepare(`
       SELECT event_type,title,description,event_date,entity_type,entity_id
@@ -1709,7 +1819,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     `).bind(athleteUserId).all();
 
     const athleteRow = await env.DB.prepare(`SELECT u.first_name,u.last_name,COALESCE(NULLIF(ap.photo_url,''),u.photo_url) photo_url FROM users u LEFT JOIN athlete_profiles ap ON ap.user_id=u.id WHERE u.id=?`).bind(athleteUserId).first<any>();
-    return json({ assessments: assessments.results, timeline: events.results, athlete: athleteRow ? { firstName: athleteRow.first_name, lastName: athleteRow.last_name, photoUrl: athleteRow.photo_url } : null });
+    return json({ healthConsent: healthVisible, assessments: assessments.results, timeline: events.results, athlete: athleteRow ? { firstName: athleteRow.first_name, lastName: athleteRow.last_name, photoUrl: athleteRow.photo_url } : null });
   }
 
   // ROUTINE -----------------------------------------------------------------
@@ -1835,6 +1945,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   // AUDIO / AI --------------------------------------------------------------
   if (method === "POST" && path === "/api/ai/interpret-routine") {
     const user = await requireUser(env, request);
+    await enforceRateLimit(env, LIMITS.aiPerUser(user.id));
     const body = await readJson<any>(request);
     const athleteUserId = clean(body.athleteUserId);
     if (!athleteUserId || !(await canProfessionallyWriteAthlete(env, user, athleteUserId))) {
@@ -1848,6 +1959,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   if (method === "POST" && path === "/api/ai/transcribe") {
     const user = await requireUser(env, request);
+    await enforceRateLimit(env, LIMITS.aiPerUser(user.id));
     const form = await request.formData();
     const file = form.get("file");
     const athleteUserId = clean(form.get("athleteUserId"));
@@ -2291,6 +2403,7 @@ if (method === "POST" && notificationRead) {
 
   if (method === "POST" && path === "/api/account/delete") {
     const user = await requireUser(env, request);
+    await enforceRateLimit(env, LIMITS.passwordCheckPerUser(user.id));
     const body = await readJson<any>(request);
     const row = await env.DB.prepare(`
       SELECT password_hash,password_salt FROM users WHERE id=?
@@ -2316,36 +2429,8 @@ if (method === "POST" && notificationRead) {
       await notifyTrainerExit(env,user.id);
     }
 
-    await env.DB.batch([
-      env.DB.prepare(`
-        UPDATE users
-        SET status='DELETED',
-            deleted_at=CURRENT_TIMESTAMP,
-            email='deleted+'||id||'@invalid.local',
-            updated_at=CURRENT_TIMESTAMP
-        WHERE id=?
-      `).bind(user.id),
-      env.DB.prepare(`DELETE FROM sessions WHERE user_id=?`).bind(user.id),
-      env.DB.prepare(`
-        UPDATE athlete_trainer_relationships
-        SET status='ENDED',
-            ended_at=CURRENT_TIMESTAMP,
-            end_reason=CASE
-              WHEN trainer_user_id=? THEN 'TRAINER_ACCOUNT_CLOSED'
-              ELSE 'ACCOUNT_CLOSED'
-            END,
-            updated_at=CURRENT_TIMESTAMP
-        WHERE (athlete_user_id=? OR trainer_user_id=?)
-          AND status IN ('PENDING','ACTIVE','TRANSITION')
-      `).bind(user.id,user.id,user.id),
-      env.DB.prepare(`
-        UPDATE trainer_profiles
-        SET profile_status='INACTIVE',effective_end_date=COALESCE(effective_end_date,DATE('now')),updated_at=CURRENT_TIMESTAMP
-        WHERE user_id=?
-      `).bind(user.id),
-    ]);
-
-    await addAudit(env, user.id, "ACCOUNT_DELETED", "User", user.id);
+    await deleteUserData(env, user.id);
+    await addAudit(env, user.id, "ACCOUNT_DELETED", "User", user.id, { mode: "hard_delete_personal_data" });
     return json(
       { ok: true },
       200,
@@ -2358,13 +2443,26 @@ if (method === "POST" && notificationRead) {
 
 export default {
   async fetch(request: Request, env: Env) {
-    if (request.method === "OPTIONS") return new Response(null, { status: 204 });
+    const url = new URL(request.url);
+    // Só HTTPS (exceto no computador do desenvolvedor).
+    if (url.protocol === "http:" && !["localhost", "127.0.0.1"].includes(url.hostname)) {
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 308);
+    }
+    if (request.method === "OPTIONS") return withSecurityHeaders(new Response(null, { status: 204 }));
 
     try {
-      return await route(request, env);
+      const response = await route(request, env);
+      try { await maybeCleanupRateLimits(env); } catch { /* limpeza é opcional */ }
+      return withSecurityHeaders(response);
     } catch (err) {
-      console.error(err);
-      return error((err as Error).message || "Erro inesperado.", statusFrom(err));
+      const status = statusFrom(err);
+      // Log sem corpo da requisição, senha, token ou dado de saúde: só rota, código e mensagem.
+      console.error(JSON.stringify({ at: nowIso(), method: request.method, path: url.pathname, status, message: (err as Error)?.message || "erro" }));
+      // Erro interno não mostra detalhes técnicos para quem está usando o app.
+      const message = status >= 500 ? "Erro inesperado. Tente de novo em instantes." : ((err as Error).message || "Erro inesperado.");
+      const extra = err instanceof HttpError ? err.headers : {};
+      return withSecurityHeaders(error(message, status, undefined, extra));
     }
   },
 };

@@ -6,6 +6,7 @@ Todas as rotas usam mesma origem e sessão por cookie HttpOnly.
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `POST /api/auth/logout`
+- `POST /api/auth/logout-all` (encerra a sessão em todos os aparelhos)
 - `GET /api/auth/me`
 - `POST /api/admin/bootstrap`
 
@@ -96,3 +97,21 @@ Todas exigem sessão; só participantes de vínculo `ACTIVE`/`TRANSITION`. Outro
 - `PUT /api/events/:id` (dono): mesmos campos; `athleteIds`/`inviteAll` só acrescentam convites.
 - `POST /api/events/:id/respond` (convidado): `{status:"GOING"|"NOT_GOING"}`. 409 se cancelado.
 - `POST /api/events/:id/cancel` (dono).
+
+## Segurança (iteração 45)
+- Respostas `429` trazem `{ error }` em português e o cabeçalho `retry-after` (segundos).
+- Senha nova (`register`, `account/password`, `password-reset/confirm`): 10+ caracteres, com letras e números; fora disso `422`.
+- Gravação (`POST`/`PUT`/`DELETE`) vinda de outro site: `403 Origem não permitida.`
+- Envio acima de 1,5 MB: `413`; JSON inválido: `400`; `Content-Type` diferente de JSON: `415`.
+- `photoUrl`: vazio, `data:image/(jpeg|png|webp);base64,...` ou `https://...`; outro valor: `422`.
+- Erro interno (`5xx`): mensagem genérica, sem detalhe técnico.
+
+## Privacidade (iteração 46)
+- `POST /api/auth/register` exige `acceptLegal: true` (senão `422`).
+- `GET /api/auth/me` → `user.legalPending` (true = precisa aceitar a versão atual dos Termos e da Política).
+- `GET /api/privacy` → `{ versions, consents: { TERMS, PRIVACY, HEALTH_DATA } }` (cada um `null` ou `{ version, acceptedAt, current }`).
+- `POST /api/privacy/consents` `{ type | types[], accepted: true|false }`; retirar (`false`) só vale para `HEALTH_DATA`.
+- `GET /api/account/export` → JSON para download (5 por hora).
+- `POST /api/assessments` e `PUT /api/assessments/:id`: `409` quando o aluno não autorizou dados de saúde.
+- `GET /api/assessments` e `GET /api/evolution` para quem não é o aluno: `{ assessments: [], healthConsent: false }` sem autorização.
+- `POST /api/account/delete`: exclusão definitiva dos dados pessoais.

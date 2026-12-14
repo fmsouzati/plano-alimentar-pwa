@@ -10,6 +10,7 @@ import { promptInstallApp } from "../lib/pwa-install";
 import { enableTrainingNotifications, trainingNotificationPermission } from "../lib/training-notifications";
 import { enableRequestNotifications } from "../lib/request-notifications";
 import { athleteStatus } from "../lib/athlete-status";
+import { HealthConsentGate } from "./PrivacyPages";
 
 const dayName=(n:number)=>["","Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"][n]||"Hoje";
 const fmt=(iso?:string)=>{
@@ -180,12 +181,12 @@ function AthleteHome({data,firstName}:{data:any;firstName:string}){
           {trainingMessage&&<small className="training-reminder-message">{trainingMessage}</small>}
         </>
       : (data.intakeRequests||[]).length
-        ? <Card className="athlete-awaiting-plan has-requests">
+        ? <><HealthConsentGate compact/><Card className="athlete-awaiting-plan has-requests">
             <div className="eyebrow">SEU PERSONAL PEDIU</div>
             <h2>{(data.intakeRequests||[]).length>1?"Preencha para receber seu próximo treino":"Falta pouco para receber seu próximo treino"}</h2>
             <p className="muted">{data.relationship?.trainer_name||"Seu Personal"} precisa destas informações para montar a prescrição do seu próximo treino.</p>
             <div className="intake-pending-list">{(data.intakeRequests||[]).map((q:any)=><button key={q.id} className="card intake-link intake-pending" onClick={()=>navigate(`/app/intake?request=${encodeURIComponent(q.id)}&kind=${q.kind}`)}><strong>{q.kind==="ASSESSMENT"?"Preencher avaliação":"Preencher rotina da semana"}</strong><small>{q.kind==="ASSESSMENT"?"Saúde, objetivos e medidas":"Seus horários e treinos da semana"} ›</small></button>)}</div>
-          </Card>
+          </Card></>
         : <Card className="athlete-awaiting-plan">
             <div className="eyebrow">PRÓXIMO PASSO</div>
             {data.relationship?.status==="PENDING"

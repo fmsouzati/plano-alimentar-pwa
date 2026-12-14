@@ -5,6 +5,8 @@ import { get, post, put } from "../lib/api";
 import { useAppMode } from "../lib/app-mode";
 import { useAuth } from "../lib/auth";
 import { navigate } from "../lib/router";
+import { PASSWORD_HINT, passwordProblem } from "../lib/password";
+import { PrivacyCard } from "./PrivacyPages";
 
 const MODALITIES=["Musculação","Corrida","HYROX","Futebol","Vôlei","Natação","Ciclismo","Triatlo","Funcional","Calistenia","Lutas","Pilates"];
 
@@ -94,7 +96,7 @@ export function ProfilePage(){
     if(securityBusy)return;
     setErrorMessage("");
     if(!currentPassword){setErrorMessage("Informe a senha atual.");return}
-    if(newPassword.length<10){setErrorMessage("A nova senha deve ter pelo menos 10 caracteres.");return}
+    const weak=passwordProblem(newPassword);if(weak){setErrorMessage(weak);return}
     if(newPassword!==confirmPassword){setErrorMessage("A confirmação da nova senha não confere.");return}
     setSecurityBusy(true);
     try{
@@ -105,11 +107,21 @@ export function ProfilePage(){
     }catch(err){setErrorMessage((err as Error).message);setSecurityBusy(false)}
   }
 
+  async function logoutAllDevices(){
+    if(securityBusy)return;
+    if(!window.confirm("Sair da conta em todos os aparelhos, inclusive neste?"))return;
+    setSecurityBusy(true);
+    try{
+      await post("/api/auth/logout-all");
+      window.location.replace("/login");
+    }catch(err){setErrorMessage((err as Error).message);setSecurityBusy(false)}
+  }
+
   async function deleteAccount(){
     if(securityBusy)return;
     setErrorMessage("");
     if(!deletePassword){setErrorMessage("Digite sua senha para confirmar a exclusão.");return}
-    if(!window.confirm("Excluir sua conta? Essa ação encerra suas sessões e inicia o fluxo de exclusão dos dados."))return;
+    if(!window.confirm("Excluir sua conta de vez? Seus dados (avaliações, rotina, treinos, mensagens e foto) serão apagados e não dá para desfazer."))return;
     setSecurityBusy(true);
     try{
       await post("/api/account/delete",{password:deletePassword});
@@ -220,13 +232,13 @@ export function ProfilePage(){
 
     <Card className="account-action-card">
       <div className="eyebrow">SEGURANÇA</div>
-      {!admin&&!passwordOpen?<Button type="button" variant="secondary" onClick={()=>{setErrorMessage("");setPasswordOpen(true)}}>Atualizar senha</Button>:<>
+      {!admin&&!passwordOpen?<div className="stack compact"><Button type="button" variant="secondary" onClick={()=>{setErrorMessage("");setPasswordOpen(true)}}>Atualizar senha</Button><Button type="button" variant="secondary" disabled={securityBusy} onClick={()=>void logoutAllDevices()}>Sair de todos os aparelhos</Button><small className="muted">Use se perdeu o celular ou entrou em um aparelho de outra pessoa. Por segurança, a sessão também termina sozinha depois de 14 dias sem usar o app.</small></div>:<>
       <h2>Alterar senha</h2>
       <p className="muted">Ao trocar a senha, todas as sessões abertas são encerradas e você entra novamente.</p>
       <form className="stack" onSubmit={e=>{e.preventDefault();void changePassword()}}>
         <Field label="Senha atual"><input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} autoComplete="current-password" required/></Field>
         <div className="form-grid">
-          <Field label="Nova senha"><input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password"/></Field>
+          <Field label="Nova senha"><input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password" placeholder={PASSWORD_HINT}/></Field>
           <Field label="Confirmar nova senha"><input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password"/></Field>
         </div>
         <Button type="submit" disabled={securityBusy}>{securityBusy?"Atualizando…":"Confirmar atualização"}</Button>
@@ -234,11 +246,13 @@ export function ProfilePage(){
       </form></>}
     </Card>
 
+    <PrivacyCard isAthlete={!!user?.roles.includes("ALUNO")}/>
+
     {!admin&&<Card className="danger-card account-action-card">
       <div className="eyebrow">CONTA E PRIVACIDADE</div>
       {!deleteOpen?<Button type="button" variant="secondary" className="own-trainer-delete" onClick={()=>{setErrorMessage("");setDeleteOpen(true)}}>Excluir conta</Button>:<>
       <h2>Excluir minha conta</h2>
-      <p className="muted">Use apenas se quiser encerrar sua conta.</p>
+      <p className="muted">Apaga de vez sua conta e seus dados: avaliações, rotina, treinos, mensagens e foto. Não dá para desfazer. Se quiser guardar uma cópia, use antes <strong>Baixar meus dados</strong>.</p>
       <form className="stack" onSubmit={e=>{e.preventDefault();void deleteAccount()}}>
         <Field label="Confirme sua senha"><input type="password" value={deletePassword} onChange={e=>setDeletePassword(e.target.value)} placeholder="Sua senha" autoComplete="current-password" required/></Field>
         <div className="danger-action"><Button type="submit" variant="secondary" disabled={securityBusy}>Confirmar exclusão</Button></div>

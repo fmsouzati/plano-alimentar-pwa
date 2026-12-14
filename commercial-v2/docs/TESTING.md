@@ -67,3 +67,23 @@ Usar um Personal novo e um aluno novo, em dois aparelhos ou duas janelas anônim
 16. Personal: `Eventos` → `＋ Criar evento`; preencher, usar negrito, lista e um emoji; `Ver como fica`; convidar só o aluno de teste; criar.
 17. Aluno: cartão `1 CONVITE PARA RESPONDER` no início; abrir e tocar `✅ Vou`; conferir `Quem vai`.
 18. Personal: lista de presença mostra o aluno em `✅ Vão`; `Editar evento` (mudar horário); `Cancelar evento` → aluno vê `Evento cancelado`.
+
+## Teste de segurança (iteração 45)
+
+Rodar depois de cada deploy (o script do PowerShell já faz isso):
+
+```
+node scripts/security-check.mjs https://athlete-platform-v2-staging.matos-felipe-a78.workers.dev
+```
+
+Cria 2 alunos e 1 Personal de teste (`@example.com`), confere 31 pontos e exclui as contas no final. Precisa terminar com `0 com problema`. Usa 4 cadastros por execução (limite de 10 por hora por rede), então dá para rodar 2 vezes por hora.
+
+## Roteiro manual da iteração 46 (privacidade)
+
+1. Sair da conta. No login, conferir os links `Termos de Uso` e `Política de Privacidade` (abrem sem login).
+2. Criar conta de aluno: sem marcar a caixa de aceite, `Criar conta` mostra o aviso; marcar e criar.
+3. Conta antiga (a sua): ao entrar depois da publicação, aparece `Termos de Uso e Privacidade`; aceitar.
+4. Personal: pedir avaliação ao aluno. Aluno: o início mostra `Autorize o uso dos seus dados de saúde`; abrir a avaliação: pede `Autorizo` antes do formulário.
+5. Aluno: Perfil > Privacidade > `Retirar autorização`. Personal: o acompanhamento mostra `O aluno ainda não autorizou` e a avaliação some. Aluno autoriza de novo: volta a aparecer.
+6. Aluno: `⬇ Baixar meus dados` baixa um arquivo `.json`.
+7. Conta de teste: `Excluir conta` → não entra mais; o Personal não vê mais o aluno nem a conversa.

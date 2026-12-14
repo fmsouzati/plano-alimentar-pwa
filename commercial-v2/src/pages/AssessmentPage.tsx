@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Field, Shell } from "../components";
 import { api, get, post, put } from "../lib/api";
 import { navigate, scrollToTop } from "../lib/router";
+import { HealthConsentGate, HealthConsentMissingNotice } from "./PrivacyPages";
 
 const GOALS=["Ganhar músculo","Perder gordura","Ficar mais forte","Melhorar condicionamento","Correr melhor","Performance esportiva","Saúde e disposição","Mobilidade"];
 const SCREENING=[
@@ -58,6 +59,7 @@ export function AssessmentPage(){
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [history,setHistory]=useState<any[]>([]);
+  const [healthConsent,setHealthConsent]=useState(true);
   const [step,setStep]=useState(0);
   const [goals,setGoals]=useState<string[]>([]);
   const [message,setMessage]=useState("");
@@ -70,7 +72,7 @@ export function AssessmentPage(){
 
   useEffect(()=>{
     if(!athleteId)return;
-    get(`/api/assessments?athleteUserId=${encodeURIComponent(athleteId)}`).then((x:any)=>setHistory(x.assessments||[])).catch(e=>setMessage(e.message)).finally(()=>setLoading(false));
+    get(`/api/assessments?athleteUserId=${encodeURIComponent(athleteId)}`).then((x:any)=>{setHistory(x.assessments||[]);setHealthConsent(x.healthConsent!==false)}).catch(e=>setMessage(e.message)).finally(()=>setLoading(false));
   },[athleteId]);
   const previous=recordId?history.find(x=>x.id===recordId):history.at(-1);
   const reassessment=recordId?previous?.assessment_type==="REASSESSMENT":!!previous;
@@ -195,7 +197,8 @@ export function AssessmentPage(){
 
   if(loading)return <Shell title=""><div className="skeleton tall"/></Shell>;
   if(recordId&&!previous)return <Shell title=""><Card><p>{message||"Avaliação não encontrada."}</p><Button onClick={()=>navigate(`/app/athlete?athlete=${encodeURIComponent(athleteId)}`)}>Voltar ao aluno</Button></Card></Shell>;
-  return <Shell title={reassessment?"Reavaliação do aluno":"Avaliação do aluno"}><div className="stack intake-assessment">
+  return <Shell title={reassessment?"Reavaliação do aluno":"Avaliação do aluno"}><HealthConsentGate skip={!intakeId}><div className="stack intake-assessment">
+    {!intakeId&&!healthConsent&&<HealthConsentMissingNotice/>}
     <div><div className="eyebrow">ANAMNESE E AVALIAÇÃO</div><h1>{recordId?(viewOnly?"Visualizar avaliação":"Editar avaliação"):intakeId?"Sua avaliação":reassessment?"Reavaliar aluno":"Avaliação inicial"}</h1></div>
 
     {reassessment&&previous&&<Card>
@@ -303,7 +306,7 @@ export function AssessmentPage(){
     </fieldset>
     {!review&&message&&<div id="assessment-feedback" className="error-box" role="alert">{message}</div>}
     {!review&&!(recordId&&viewOnly&&previous)&&<div className="actions"><Button variant="secondary" disabled={step===0||busy} onClick={()=>setStep(s=>s-1)}>Voltar</Button>{step===2?(viewOnly?<Button onClick={()=>navigate(`/app/athlete?athlete=${encodeURIComponent(athleteId)}`)}>Voltar ao aluno</Button>:<Button disabled={busy} onClick={()=>{if(intakeId){const issue=validate(2);setMessage(issue);if(!issue)setReview(true)}else void save()}}>{busy?"Salvando…":intakeId?"Revisar avaliação":recordId?"Salvar alterações":reassessment?"Salvar reavaliação":"Concluir avaliação"}</Button>):<Button disabled={busy} onClick={next}>Continuar</Button>}</div>}
-  </div></Shell>;
+  </div></HealthConsentGate></Shell>;
 }
 
 function formatAssessmentDate(value:string){

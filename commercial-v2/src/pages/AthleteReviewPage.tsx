@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Button, Card, Empty, Pill, Shell } from "../components";
 import { get, post, put } from "../lib/api";
 import { navigate } from "../lib/router";
+import { HealthConsentMissingNotice } from "./PrivacyPages";
 
 export function AthleteReviewPage(){
   const params=new URLSearchParams(window.location.search);
   const athleteId=params.get("athlete");
   const relationshipId=params.get("relationship");
   const [assessments,setAssessments]=useState<any[]>([]);
+  const [healthConsent,setHealthConsent]=useState(true);
   const [requests,setRequests]=useState<any[]>([]);
   const [plan,setPlan]=useState<any>(null);
   const [evolution,setEvolution]=useState<any>({assessments:[],timeline:[]});
@@ -30,6 +32,7 @@ export function AthleteReviewPage(){
       if(!active)return;
       setRequests(intake.requests||[]);
       setAssessments(assessmentData.assessments||[]);
+      setHealthConsent(assessmentData.healthConsent!==false);
       setPlan(planData.plan||null);
       setEvolution(evolutionData||{assessments:[],timeline:[]});
     }).catch(err=>{if(active)setMessage(err.message)}).finally(()=>{if(active)setLoading(false)});
@@ -85,6 +88,7 @@ export function AthleteReviewPage(){
     </div>
 
     {message&&<div className={message==="Solicitação enviada ao aluno."?"info-box":"error-box"} role="alert">{message}</div>}
+    {!healthConsent&&<HealthConsentMissingNotice/>}
 
     {relationshipId&&<Card className="professional-pending-card">
       <div className="eyebrow">SOLICITAÇÃO DE VÍNCULO</div>

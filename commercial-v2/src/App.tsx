@@ -24,6 +24,7 @@ import { startMessageRuntime, stopMessageRuntime } from "./lib/messages";
 import { MessagesPage } from "./pages/MessagesPage";
 import { EventsPage } from "./pages/EventsPage";
 import { startEventRuntime, stopEventRuntime } from "./lib/events";
+import { LegalGatePage, LegalPage } from "./pages/PrivacyPages";
 
 export default function App(){
   const path=usePath();
@@ -53,6 +54,10 @@ export default function App(){
     stopEventRuntime();
   },[user?.id]);
 
+  // Textos legais abrem com ou sem login.
+  if(path==="/privacidade")return <LegalPage kind="privacy"/>;
+  if(path==="/termos")return <LegalPage kind="terms"/>;
+
   if(loading)return <div className="center-screen"><div className="loader"/></div>;
 
   if(!user){
@@ -64,6 +69,9 @@ export default function App(){
   }
 
   if(path==="/login"||path==="/register"||path==="/forgot-password"||path==="/reset-password"||path==="/") setTimeout(()=>navigate("/app"),0);
+
+  // Conta antiga ou texto atualizado: aceitar Termos e Política antes de continuar.
+  if(user.legalPending)return <LegalGatePage/>;
 
   if(path==="/app/nutrition")return user.roles.includes("ALUNO")?<NutritionPage/>:<DashboardPage/>;
   if(path==="/app/guide")return user.roles.includes("ALUNO")?<GuidePage/>:<DashboardPage/>;

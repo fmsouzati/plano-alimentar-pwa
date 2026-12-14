@@ -7,6 +7,7 @@ export type User = {
   lastName: string;
   roles: Role[];
   photoUrl?: string | null;
+  legalPending?: boolean;
 };
 
 export type Trainer = {

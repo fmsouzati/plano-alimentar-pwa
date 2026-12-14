@@ -1,5 +1,6 @@
 import type { Env, Role, SessionUser } from "./types";
 import { parseCookie, sessionCookie, clearSessionCookie } from "./http";
+import { timingSafeEqualText } from "./security";
 
 const encoder = new TextEncoder();
 
@@ -50,7 +51,7 @@ export async function verifyPassword(password: string, salt: string, expectedHas
     salt,
     PASSWORD_PBKDF2_ITERATIONS
   );
-  if (currentHash === expectedHash) return true;
+  if (timingSafeEqualText(currentHash, expectedHash)) return true;
 
   // Compatibilidade com contas locais criadas antes do hotfix.
   // Alguns runtimes aceitam 210.000 iterações; o Cloudflare Workers atual
@@ -62,7 +63,7 @@ export async function verifyPassword(password: string, salt: string, expectedHas
       salt,
       LEGACY_PASSWORD_PBKDF2_ITERATIONS
     );
-    return legacyHash === expectedHash;
+    return timingSafeEqualText(legacyHash, expectedHash);
   } catch {
     return false;
   }
@@ -75,11 +76,35 @@ export async function createSession(env: Env, request: Request, userId: string) 
   const maxAge = Math.max(1, ttlDays) * 86400;
   const expiresAt = new Date(Date.now() + maxAge * 1000).toISOString();
 
-  await env.DB.prepare(
-    `INSERT INTO sessions (id,user_id,token_hash,expires_at) VALUES (?,?,?,?)`
-  ).bind(crypto.randomUUID(), userId, tokenHash, expiresAt).run();
+  await env.DB.batch([
+    // Limpa sessões vencidas da mesma pessoa a cada novo login.
+    env.DB.prepare(`DELETE FROM sessions WHERE user_id=? AND expires_at<=?`).bind(userId, new Date().toISOString()),
+    env.DB.prepare(
+      `INSERT INTO sessions (id,user_id,token_hash,expires_at) VALUES (?,?,?,?)`
+    ).bind(crypto.randomUUID(), userId, tokenHash, expiresAt),
+  ]);
 
   return sessionCookie(request, token, maxAge);
+}
+
+/** Sessão termina depois de X dias sem uso (padrão 14), além do prazo máximo de SESSION_TTL_DAYS. */
+function sessionIdleDays(env: Env) {
+  const value = Number(env.SESSION_IDLE_DAYS || "14");
+  return Number.isFinite(value) && value > 0 ? value : 14;
+}
+
+function parseDbTime(value: unknown) {
+  if (typeof value !== "string" || !value) return 0;
+  // D1 grava CURRENT_TIMESTAMP como "AAAA-MM-DD HH:MM:SS" em UTC.
+  const iso = value.includes("T") ? value : `${value.replace(" ", "T")}Z`;
+  const time = new Date(iso).getTime();
+  return Number.isFinite(time) ? time : 0;
+}
+
+/** Encerra todas as sessões da pessoa (todos os aparelhos). */
+export async function destroyAllSessions(env: Env, request: Request, userId: string) {
+  await env.DB.prepare(`DELETE FROM sessions WHERE user_id=?`).bind(userId).run();
+  return clearSessionCookie(request);
 }
 
 export async function destroySession(env: Env, request: Request) {
@@ -97,7 +122,7 @@ export async function currentUser(env: Env, request: Request): Promise<SessionUs
   const tokenHash = await sha256(token);
 
   const row = await env.DB.prepare(`
-    SELECT u.id,u.email,u.first_name,u.last_name,s.expires_at,
+    SELECT u.id,u.email,u.first_name,u.last_name,s.expires_at,s.last_seen_at,
            COALESCE(NULLIF(u.photo_url,''),NULLIF(tp.photo_url,''),NULLIF(ap.photo_url,'')) AS photo_url
     FROM sessions s
     JOIN users u ON u.id=s.user_id
@@ -107,12 +132,17 @@ export async function currentUser(env: Env, request: Request): Promise<SessionUs
   `).bind(tokenHash).first<any>();
 
   if (!row) return null;
-  if (new Date(row.expires_at).getTime() <= Date.now()) {
+  const idleMs = sessionIdleDays(env) * 86400000;
+  const lastSeen = parseDbTime(row.last_seen_at);
+  if (new Date(row.expires_at).getTime() <= Date.now() || (lastSeen && Date.now() - lastSeen > idleMs)) {
     await env.DB.prepare(`DELETE FROM sessions WHERE token_hash=?`).bind(tokenHash).run();
     return null;
   }
 
-  await env.DB.prepare(`UPDATE sessions SET last_seen_at=CURRENT_TIMESTAMP WHERE token_hash=?`).bind(tokenHash).run();
+  // Atualiza "visto por último" no máximo a cada 5 minutos (menos gravações no banco).
+  if (!lastSeen || Date.now() - lastSeen > 5 * 60000) {
+    await env.DB.prepare(`UPDATE sessions SET last_seen_at=CURRENT_TIMESTAMP WHERE token_hash=?`).bind(tokenHash).run();
+  }
   const rolesResult = await env.DB.prepare(`SELECT role FROM user_roles WHERE user_id=? ORDER BY role`).bind(row.id).all<{ role: Role }>();
 
   return {

@@ -38,3 +38,6 @@ Definir antes de produção:
 - operadores/suboperadores;
 - transferências internacionais;
 - DPA com fornecedores.
+
+## Situação atual
+Ver `docs/COMPLIANCE-STATUS.md` (status de cada item do backlog de conformidade) e `src/lib/legal.tsx` (textos-rascunho de Termos e Política).

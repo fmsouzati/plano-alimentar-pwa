@@ -185,3 +185,26 @@ Quando um Personal encerra a conta no mesmo dia:
 - O menu de baixo fica escondido enquanto o teclado está aberto (qualquer campo de texto) e na tela de conversa; ao fechar o teclado, a janela volta ao topo para não ficar fora do enquadramento.
 - Mensagens e Eventos ficam como atalhos no início, não no menu de baixo (pedido do Phil). O menu do Personal: Início, Alunos, Eventos.
 - Aviso com o app fechado (Web Push) continua pendente; ver `KNOWN-GAPS.md`.
+
+## Iteração 45: segurança técnica
+
+- O backlog fala em Supabase/RLS; o app usa Cloudflare Worker + D1, que não tem RLS. O equivalente é a checagem de acesso no Worker (`canReadAthlete`, `canAccessAthlete`, `canProfessionallyWriteAthlete`, filtros por `user_id`/vínculo em cada consulta), validada por `scripts/security-check.mjs` a cada entrega.
+- Limite de tentativas guardado no próprio D1 (`rate_limits`, janela fixa), sem serviço externo. Escolhido por funcionar igual em staging e produção e não depender de recurso pago. Limpeza automática das janelas com mais de 2 dias.
+- Bloqueio de login por e-mail (5 erros em 15 min) e por rede (30 tentativas em 15 min). Bloqueio temporário, não permanente, para não permitir que alguém trave a conta de outra pessoa de propósito por muito tempo.
+- Senha: PBKDF2-SHA256 com salt individual, 100.000 iterações (máximo aceito pelo Workers). Senha nova exige 10+ caracteres, letras e números. Comparação de hash em tempo constante.
+- Sessão: cookie HttpOnly, SameSite=Lax, Secure; termina após 14 dias sem uso (`SESSION_IDLE_DAYS`) ou 30 dias no total (`SESSION_TTL_DAYS`). Troca e recuperação de senha encerram todas as sessões.
+- CSRF: além da origem, o servidor recusa gravação com `Sec-Fetch-Site` de outro site. Toda gravação exige JSON (o navegador não envia JSON de outro site sem permissão).
+- Cabeçalhos das telas em `public/_headers` (Workers Static Assets). Política de conteúdo só permite scripts do próprio app; imagens aceitam `data:` (fotos) e `https:`.
+- Acesso do Admin Master a dados de aluno é permitido (suporte), mas sempre registrado em `audit_logs` (`ADMIN_ATHLETE_DATA_ACCESS`).
+- Mantido: Personal com vínculo `PENDING` lê a avaliação do aluno que pediu acompanhamento (regra do AGENTS.md). Entra no texto do consentimento de dados de saúde (iteração 46).
+- `@cloudflare/vite-plugin` fica na linha 1.x (1.72.2): a 2.x exige migrar o `wrangler.jsonc` para `cloudflare.config.ts`; fazer isso numa iteração própria.
+
+## Iteração 46: privacidade e LGPD
+
+- Aceites guardados em `user_consents` (tipo, versão do texto, data, retirada). Versões em `worker/privacy.ts` e `src/lib/legal.tsx` (precisam ser iguais). Mudar a versão pede novo aceite de todos.
+- Textos legais são rascunho até a revisão do advogado (decisão D6). Campos de empresa e encarregado ficam entre colchetes até as decisões D1 e D2.
+- Dados de saúde usam consentimento específico (LGPD art. 11, I), separado do aceite dos Termos. Sem ele: a avaliação não é gravada (nem pelo aluno, nem pelo Personal presencialmente) e `GET /api/assessments`/`/api/evolution` devolvem a lista vazia com `healthConsent:false` para quem não é o próprio aluno. Retirar a autorização não apaga a avaliação (o aluno continua vendo); só esconde do Personal.
+- O Personal com vínculo `PENDING` continua vendo a avaliação de quem pediu acompanhamento; isso está escrito no texto da autorização.
+- Exclusão a pedido do titular é definitiva e imediata (escolha recomendada ao Phil em 14/12): apaga dados pessoais e de saúde; a linha em `users` fica anônima porque registros de outras pessoas apontam para ela. A regra "histórico do atleta não é apagado" do AGENTS.md vale para troca de Personal e fim de assinatura, não para o pedido de exclusão do próprio aluno.
+- `audit_logs` fica após a exclusão (só ids e ações, sem dado pessoal), para prestar contas. Registros de login: 6 meses.
+- Cookies: só o cookie de sessão (essencial). Sem Analytics/Pixel, não há banner de cookies; se entrar alguma ferramenta assim, o banner vem antes.

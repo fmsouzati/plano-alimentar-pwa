@@ -9,14 +9,25 @@ export function json(data: unknown, status = 200, headers: HeadersInit = {}) {
   });
 }
 
-export function error(message: string, status = 400, details?: unknown) {
-  return json({ error: message, details }, status);
+export function error(message: string, status = 400, details?: unknown, headers: HeadersInit = {}) {
+  return json({ error: message, details }, status, headers);
 }
+
+// Maior envio legítimo: conteúdo do plano (até ~900 KB) e foto (até ~350 KB).
+const MAX_JSON_BYTES = 1_500_000;
 
 export async function readJson<T = Record<string, unknown>>(request: Request): Promise<T> {
   const type = request.headers.get("content-type") || "";
-  if (!type.includes("application/json")) throw new Error("Content-Type deve ser application/json.");
-  return await request.json() as T;
+  if (!type.includes("application/json")) throw Object.assign(new Error("Content-Type deve ser application/json."), { status: 415 });
+  const size = Number(request.headers.get("content-length") || "0");
+  if (size > MAX_JSON_BYTES) throw Object.assign(new Error("Conteúdo grande demais."), { status: 413 });
+  const text = await request.text();
+  if (text.length > MAX_JSON_BYTES) throw Object.assign(new Error("Conteúdo grande demais."), { status: 413 });
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw Object.assign(new Error("Dados enviados em formato inválido."), { status: 400 });
+  }
 }
 
 export function assertSameOrigin(request: Request) {

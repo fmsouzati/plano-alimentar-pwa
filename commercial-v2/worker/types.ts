@@ -9,6 +9,7 @@ export interface Env {
   ANTHROPIC_API_KEY?: string;
   ANTHROPIC_MODEL?: string;
   SESSION_TTL_DAYS?: string;
+  SESSION_IDLE_DAYS?: string;
   BOOTSTRAP_ADMIN_SECRET?: string;
 }
 

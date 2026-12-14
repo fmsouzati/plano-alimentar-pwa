@@ -440,3 +440,32 @@ Ajustes da validação de mensagens e eventos:
 ## 0.41.1 — 2026-12-11
 - corrige: no iPhone a caixa de escrever da conversa sumia (ficava presa dentro da área com rolagem); agora fica sempre visível no rodapé da tela;
 - início do Personal com as mesmas cores do início do aluno: Meus alunos (verde), Solicitações (amarelo), Eventos (lilás), Mensagens (azul); Mensagens também azul no início do aluno.
+
+## 0.42.0 — 2026-12-14
+Iteração 45 — segurança técnica (backlog de conformidade, Épico 4):
+- limite de tentativas: login (30 por rede a cada 15 min), cadastro (10 por rede por hora), recuperação de senha (5 por rede e 3 por e-mail por hora), troca de senha e exclusão de conta (5 a cada 15 min), IA/áudio (20 por hora) e gravações em geral (240 por minuto por rede); ao passar do limite o app mostra quanto tempo esperar;
+- bloqueio após 5 senhas erradas seguidas no mesmo e-mail por 15 minutos (mensagem indica `Esqueci minha senha`); tentativas de login ficam registradas na auditoria, sem senha;
+- senha nova (cadastro, troca e recuperação) com 10+ caracteres, letras e números; senhas antigas continuam entrando;
+- sessão termina sozinha depois de 14 dias sem usar o app (além do prazo máximo de 30 dias); Perfil > Segurança ganhou `Sair de todos os aparelhos`;
+- proteção contra pedido vindo de outro site (CSRF) mais rígida: o servidor recusa gravação quando o navegador indica outro site;
+- cabeçalhos de proteção nas telas (`public/_headers`: política de conteúdo, proibição de abrir o app dentro de outro site, HSTS, etc.) e na API;
+- HTTP é redirecionado para HTTPS na API; erros internos não mostram detalhes técnicos; o log de erro guarda só rota, código e mensagem;
+- foto de perfil só aceita imagem enviada pelo app ou endereço `https`;
+- acesso do Admin Master a dados de um aluno fica registrado na auditoria;
+- bibliotecas com versão fixa (antes `latest`) e atualizadas: `npm audit` sem vulnerabilidades;
+- `scripts/security-check.mjs`: teste automático (aluno A não lê dados do aluno B, Personal sem vínculo não lê aluno, CSRF, senha fraca, bloqueio, cabeçalhos);
+- migration `0015_security.sql` (tabela `rate_limits` e índices da auditoria).
+
+## 0.43.0 — 2026-12-14
+Iteração 46 — privacidade e LGPD dentro do app (backlog de conformidade, Épicos 1, 2, 5 e 6):
+- novas páginas `Termos de Uso` (`/termos`) e `Política de Privacidade` (`/privacidade`), abertas sem login, com links no login, no cadastro e no Perfil; textos marcados como rascunho para revisão jurídica, com espaços para nome/CNPJ e encarregado de dados;
+- cadastro: caixa (desmarcada) `Li e aceito os Termos de Uso e a Política de Privacidade` obrigatória e aviso de saúde (o treino é do Personal; o app não substitui avaliação médica); o aceite fica registrado com data e versão do texto;
+- quem já tinha conta vê uma tela de aceite uma única vez (e de novo sempre que a versão do texto mudar);
+- dados de saúde: autorização própria, separada do cadastro, antes da avaliação; sem ela a avaliação não é salva e o Personal não vê a avaliação nem as medidas; o aluno pode retirar e dar de novo em Perfil > Privacidade; cartão no início do aluno quando o Personal pede avaliação;
+- Personal: aviso `O aluno ainda não autorizou` no acompanhamento e na avaliação;
+- Perfil > Privacidade: situação dos aceites, autorizar/retirar dados de saúde e `⬇ Baixar meus dados` (arquivo com cadastro, avaliações, rotina, treinos, mensagens, eventos, autorizações e registro de acessos);
+- `Excluir conta` agora apaga de verdade: avaliações, rotina, treinos, alimentação, mensagens, eventos, notificações, foto e autorizações; a conta fica anônima (`Conta excluída`); o que um Personal prescreveu para outros alunos continua com eles;
+- registros de login apagados depois de 6 meses;
+- servidor: `GET /api/privacy`, `POST /api/privacy/consents`, `GET /api/account/export`; `GET /api/auth/me` devolve `legalPending`; cadastro exige `acceptLegal: true`;
+- migration `0016_privacy.sql` (tabela `user_consents`);
+- `scripts/security-check.mjs` com 40 verificações (inclui as de privacidade).
